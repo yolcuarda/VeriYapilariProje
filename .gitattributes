@@ -1,0 +1,3 @@
+# Maven Wrapper betikleri her işletim sisteminde çalışabilsin diye satır sonları sabit.
+mvnw text eol=lf
+*.cmd text eol=crlf

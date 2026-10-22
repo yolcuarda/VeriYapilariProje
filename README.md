@@ -23,3 +23,25 @@ Veri Yapıları dersi proje ödevi.
 | `src/screens` | Arayüz ekranları | Frontend |
 | `test` | Veri yapısı ve servis testleri | Test |
 | `docs` | Rapor, diyagramlar | Herkes |
+
+## Kurulum ve çalıştırma
+
+Arayüz **JavaFX 25** ile yazılıyor. Proje Maven ile yönetiliyor; JavaFX ilk derlemede otomatik indirilir, ayrıca bir şey kurmanız gerekmez. Bilgisayarınızda Maven kurulu olması da gerekmez (`mvnw` betikleri projede).
+
+Gereken tek şey **JDK 25**.
+
+**IntelliJ IDEA**
+
+1. Projeyi açın. `pom.xml` otomatik olarak Maven projesi olarak yüklenir. Yüklenmezse sağ üstte çıkan *Load Maven Project* bildirimine tıklayın.
+2. *File → Project Structure → SDK* kısmında JDK 25 seçili olsun.
+3. `src/Main.java` dosyasını açıp yanındaki ▶ ile çalıştırın.
+
+Bu şekilde çalıştırınca konsolda `Unsupported JavaFX configuration` ve `restricted method` uyarıları görünebilir. Zararsızdırlar. Uyarısız çalıştırmak için sağdaki *Maven* panelinden *Plugins → javafx → javafx:run* komutunu kullanın.
+
+**Komut satırı** (`JAVA_HOME` JDK 25'i göstermeli)
+
+```bash
+./mvnw javafx:run
+```
+
+Windows'ta `mvnw.cmd javafx:run`.
