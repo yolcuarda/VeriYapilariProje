@@ -38,4 +38,44 @@ public class MyStackTest {
         MyStack<Integer> stack = new MyStack<>();
         assertThrows(RuntimeException.class, () -> stack.pop());
     }
+
+    @Test
+    void bosStacktePeekHataVerir() {
+        MyStack<Integer> stack = new MyStack<>();
+        assertThrows(RuntimeException.class, () -> stack.peek());
+    }
+
+    @Test
+    void popSonrasiSizeAzalir() {
+        MyStack<Integer> stack = new MyStack<>();
+        stack.push(1);
+        stack.push(2);
+        stack.pop();
+        assertEquals(1, stack.size());
+    }
+
+    @Test
+    void pushPopPushSirasiDogru() {
+        MyStack<Integer> stack = new MyStack<>();
+        stack.push(1);
+        stack.push(2);
+        stack.pop();
+        stack.push(3);
+        assertEquals(3, stack.pop());
+        assertEquals(1, stack.pop());
+        assertTrue(stack.isEmpty());
+    }
+
+    @Test
+    void cokSayidaElemanLifoKalir() {
+        MyStack<Integer> stack = new MyStack<>();
+        for (int i = 0; i < 1000; i++) {
+            stack.push(i);
+        }
+        assertEquals(1000, stack.size());
+        for (int i = 999; i >= 0; i--) {
+            assertEquals(i, stack.pop());
+        }
+        assertTrue(stack.isEmpty());
+    }
 }
