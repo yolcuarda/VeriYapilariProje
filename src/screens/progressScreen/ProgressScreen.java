@@ -1,38 +1,38 @@
 package screens.progressScreen;
 
-import java.awt.BasicStroke;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.GridLayout;
-import java.awt.Insets;
-import java.awt.RenderingHints;
+import javafx.application.Application;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.RowConstraints;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Arc;
+import javafx.scene.shape.ArcType;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.stage.Stage;
 
-import javax.swing.BorderFactory;
-import javax.swing.JComponent;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JProgressBar;
-import javax.swing.SwingUtilities;
-
-public class ProgressScreen extends JPanel {
+public class ProgressScreen extends BorderPane {
 
     // Renk paleti (HomeScreen ve GoalScreen ile aynı)
-    private static final Color BG = new Color(0x0F172A);
-    private static final Color CARD = new Color(0x1E293B);
-    private static final Color PRIMARY = new Color(0x6366F1);
-    private static final Color TEXT = new Color(0xE2E8F0);
-    private static final Color MUTED = new Color(0x94A3B8);
-    private static final Color RED = new Color(0xEF4444);
-    private static final Color AMBER = new Color(0xF59E0B);
-    private static final Color GREEN = new Color(0x10B981);
+    private static final String BG = "#0F172A";
+    private static final String CARD = "#1E293B";
+    private static final String PRIMARY = "#6366F1";
+    private static final String TEXT = "#E2E8F0";
+    private static final String MUTED = "#94A3B8";
+    private static final String RED = "#EF4444";
+    private static final String AMBER = "#F59E0B";
+    private static final String GREEN = "#10B981";
 
     // GEÇİCİ: örnek veriler. Servisler hazır olunca ProgressService'ten gelecek.
     private static final int TOTAL_GOALS = 3;
@@ -47,174 +47,133 @@ public class ProgressScreen extends JPanel {
             "Kişisel Gelişim"
     };
     private static final int[] GOAL_PERCENTS = {60, 30, 20};
-    private static final Color[] GOAL_COLORS = {PRIMARY, new Color(0x06B6D4), AMBER};
+    private static final String[] GOAL_COLORS = {PRIMARY, "#06B6D4", AMBER};
 
     public ProgressScreen() {
-        setLayout(new BorderLayout(0, 15));
-        setBackground(BG);
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        setStyle("-fx-background-color: " + BG + "; -fx-font-family: 'Segoe UI';");
+        setPadding(new Insets(20));
 
-        // Üst başlık
-        JLabel title = new JLabel("İlerleme");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 26));
-        title.setForeground(TEXT);
-        add(title, BorderLayout.NORTH);
+        setTop(label("İlerleme", 26, true, TEXT));
+        BorderPane.setMargin(getTop(), new Insets(0, 0, 15, 0));
 
-        // Başlığın altındaki her şey
-        JPanel content = new JPanel(new BorderLayout(0, 15));
-        content.setBackground(BG);
-        content.add(createStatRow(), BorderLayout.NORTH);
-        content.add(createBottom(), BorderLayout.CENTER);
-        add(content, BorderLayout.CENTER);
+        VBox content = new VBox(15, createStatRow(), createBottom());
+        VBox.setVgrow(content.getChildren().get(1), Priority.ALWAYS);
+        setCenter(content);
     }
 
     // ---------- ÜST SATIR: 4 özet kartı ----------
-    private JPanel createStatRow() {
-        JPanel row = new JPanel(new GridLayout(1, 4, 15, 0));
-        row.setBackground(BG);
-        row.add(createStatCard("Toplam Hedef", String.valueOf(TOTAL_GOALS), PRIMARY));
-        row.add(createStatCard("Tamamlanan Görev", String.valueOf(COMPLETED_TASKS), GREEN));
-        row.add(createStatCard("Toplam Çalışma Süresi", TOTAL_STUDY_TIME, AMBER));
-        row.add(createStatCard("Geciken Görev", String.valueOf(OVERDUE_TASKS),
-                OVERDUE_TASKS > 0 ? RED : GREEN));
+    private HBox createStatRow() {
+        HBox row = new HBox(15,
+                createStatCard("Toplam Hedef", String.valueOf(TOTAL_GOALS), PRIMARY),
+                createStatCard("Tamamlanan Görev", String.valueOf(COMPLETED_TASKS), GREEN),
+                createStatCard("Toplam Çalışma Süresi", TOTAL_STUDY_TIME, AMBER),
+                createStatCard("Geciken Görev", String.valueOf(OVERDUE_TASKS),
+                        OVERDUE_TASKS > 0 ? RED : GREEN));
         return row;
     }
 
-    private JPanel createStatCard(String label, String value, Color valueColor) {
-        JPanel card = new JPanel(new GridLayout(2, 1, 0, 4));
-        card.setBackground(CARD);
-        card.setBorder(BorderFactory.createEmptyBorder(15, 18, 15, 18));
-
-        JLabel name = new JLabel(label);
-        name.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        name.setForeground(MUTED);
-
-        JLabel val = new JLabel(value);
-        val.setFont(new Font("Segoe UI", Font.BOLD, 28));
-        val.setForeground(valueColor);
-
-        card.add(name);
-        card.add(val);
+    private VBox createStatCard(String name, String value, String valueColor) {
+        VBox card = new VBox(4, label(name, 13, false, MUTED), label(value, 28, true, valueColor));
+        card.setPadding(new Insets(15, 18, 15, 18));
+        card.setStyle("-fx-background-color: " + CARD + "; -fx-background-radius: 10;");
+        HBox.setHgrow(card, Priority.ALWAYS);
+        card.setMaxWidth(Double.MAX_VALUE);
+        card.setMinWidth(0);
+        card.setPrefWidth(1);
         return card;
     }
 
     // ---------- ALT ALAN: halka + hedef bazlı ilerleme ----------
-    private JPanel createBottom() {
-        JPanel bottom = new JPanel(new GridBagLayout());
-        bottom.setBackground(BG);
-        GridBagConstraints c = new GridBagConstraints();
-        c.fill = GridBagConstraints.BOTH;
-        c.weighty = 1;
+    private GridPane createBottom() {
+        GridPane bottom = new GridPane();
+        bottom.setHgap(15);
+
+        ColumnConstraints left = new ColumnConstraints();
+        left.setPercentWidth(33);
+        ColumnConstraints right = new ColumnConstraints();
+        right.setPercentWidth(67);
+        bottom.getColumnConstraints().addAll(left, right);
+
+        RowConstraints row = new RowConstraints();
+        row.setVgrow(Priority.ALWAYS);
+        bottom.getRowConstraints().add(row);
 
         // Sol: genel ilerleme halkası
-        JPanel left = createCard("Genel İlerleme");
-        left.add(new ProgressRing(OVERALL_PERCENT), BorderLayout.CENTER);
-        c.gridx = 0; c.weightx = 1;
-        c.insets = new Insets(0, 0, 0, 15);
-        bottom.add(left, c);
+        VBox leftCard = createCard("Genel İlerleme");
+        StackPane ring = createRing(OVERALL_PERCENT);
+        VBox.setVgrow(ring, Priority.ALWAYS);
+        ring.setAlignment(Pos.CENTER);
+        leftCard.getChildren().add(ring);
 
         // Sağ: her hedefin ilerleme çubuğu
-        JPanel right = createCard("Hedef Bazlı İlerleme");
-        JPanel list = new JPanel(new GridLayout(0, 1, 0, 18));
-        list.setBackground(CARD);
-        list.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
+        VBox rightCard = createCard("Hedef Bazlı İlerleme");
+        VBox list = new VBox(22);
+        list.setPadding(new Insets(10, 0, 0, 0));
         for (int i = 0; i < GOAL_NAMES.length; i++) {
-            list.add(createGoalItem(GOAL_NAMES[i], GOAL_PERCENTS[i], GOAL_COLORS[i]));
+            list.getChildren().add(createGoalItem(GOAL_NAMES[i], GOAL_PERCENTS[i], GOAL_COLORS[i]));
         }
-        right.add(list, BorderLayout.CENTER);
-        c.gridx = 1; c.weightx = 2;
-        c.insets = new Insets(0, 0, 0, 0);
-        bottom.add(right, c);
+        rightCard.getChildren().add(list);
 
+        bottom.add(leftCard, 0, 0);
+        bottom.add(rightCard, 1, 0);
         return bottom;
     }
 
     // Bir hedefin adı, yüzdesi ve ilerleme çubuğu
-    private JPanel createGoalItem(String name, int percent, Color color) {
-        JPanel item = new JPanel(new BorderLayout(0, 6));
-        item.setBackground(CARD);
+    private VBox createGoalItem(String name, int percent, String color) {
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox head = new HBox(label(name, 14, false, TEXT), spacer, label("%" + percent, 14, true, MUTED));
 
-        JPanel head = new JPanel(new BorderLayout());
-        head.setBackground(CARD);
-        JLabel n = new JLabel(name);
-        n.setForeground(TEXT);
-        n.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        JLabel p = new JLabel("%" + percent);
-        p.setForeground(MUTED);
-        p.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        head.add(n, BorderLayout.WEST);
-        head.add(p, BorderLayout.EAST);
-
-        JProgressBar bar = new JProgressBar(0, 100);
-        bar.setValue(percent);
-        bar.setForeground(color);
-        bar.setBackground(BG);
-        bar.setBorderPainted(false);
-        bar.setPreferredSize(new Dimension(100, 10));
-
-        item.add(head, BorderLayout.NORTH);
-        item.add(bar, BorderLayout.CENTER);
-        return item;
-    }
-
-    // ---------- YARDIMCI METOTLAR ----------
-    private JPanel createCard(String cardTitle) {
-        JPanel card = new JPanel(new BorderLayout(0, 10));
-        card.setBackground(CARD);
-        card.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-        JLabel label = new JLabel(cardTitle);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 17));
-        label.setForeground(TEXT);
-        card.add(label, BorderLayout.NORTH);
-        return card;
+        ProgressBar bar = new ProgressBar(percent / 100.0);
+        bar.setMaxWidth(Double.MAX_VALUE);
+        bar.setPrefHeight(10);
+        bar.setStyle("-fx-accent: " + color + "; -fx-control-inner-background: " + BG + ";");
+        return new VBox(6, head, bar);
     }
 
     // Yuvarlak ilerleme halkası (ortada %42 gibi)
-    private static class ProgressRing extends JComponent {
-        private final int percent;
+    private StackPane createRing(int percent) {
+        Circle track = new Circle(90);
+        track.setFill(Color.TRANSPARENT);
+        track.setStroke(Color.web(BG));
+        track.setStrokeWidth(14);
 
-        ProgressRing(int percent) {
-            this.percent = percent;
-            setPreferredSize(new Dimension(200, 200));
-        }
+        Arc arc = new Arc(0, 0, 90, 90, 90, -360.0 * percent / 100);
+        arc.setType(ArcType.OPEN);
+        arc.setFill(Color.TRANSPARENT);
+        arc.setStroke(Color.web(GREEN));
+        arc.setStrokeWidth(14);
+        arc.setStrokeLineCap(StrokeLineCap.ROUND);
 
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            int size = Math.min(getWidth(), getHeight()) - 30;
-            int x = (getWidth() - size) / 2;
-            int y = (getHeight() - size) / 2;
+        VBox texts = new VBox(label("%" + percent, 32, true, TEXT), label("Tamamlandı", 13, false, MUTED));
+        texts.setAlignment(Pos.CENTER);
+        return new StackPane(track, arc, texts);
+    }
 
-            g2.setStroke(new BasicStroke(14, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g2.setColor(new Color(0x0F172A));
-            g2.drawOval(x, y, size, size);
-            g2.setColor(new Color(0x10B981));
-            g2.drawArc(x, y, size, size, 90, -(360 * percent / 100));
+    // ---------- YARDIMCI METOTLAR ----------
+    private Label label(String text, int size, boolean bold, String color) {
+        Label l = new Label(text);
+        l.setStyle("-fx-text-fill: " + color + "; -fx-font-size: " + size + "px;"
+                + (bold ? "-fx-font-weight: bold;" : ""));
+        return l;
+    }
 
-            g2.setColor(new Color(0xE2E8F0));
-            g2.setFont(new Font("Segoe UI", Font.BOLD, 32));
-            String text = "%" + percent;
-            FontMetrics fm = g2.getFontMetrics();
-            g2.drawString(text, (getWidth() - fm.stringWidth(text)) / 2, getHeight() / 2 + 6);
-
-            g2.setColor(new Color(0x94A3B8));
-            g2.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-            fm = g2.getFontMetrics();
-            String sub = "Toplam İlerleme";
-            g2.drawString(sub, (getWidth() - fm.stringWidth(sub)) / 2, getHeight() / 2 + 28);
-            g2.dispose();
-        }
+    private VBox createCard(String title) {
+        VBox card = new VBox(10);
+        card.setPadding(new Insets(15));
+        card.setStyle("-fx-background-color: " + CARD + "; -fx-background-radius: 10;");
+        card.getChildren().add(label(title, 17, true, TEXT));
+        return card;
     }
 
     // GEÇİCİ: ekranı tek başına denemek için. Main hazır olunca sileceğiz.
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            JFrame frame = new JFrame("ProgressScreen deneme");
-            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setContentPane(new ProgressScreen());
-            frame.setSize(1150, 720);
-            frame.setVisible(true);
-        });
+    public static class Preview extends Application {
+        @Override
+        public void start(Stage stage) {
+            stage.setTitle("ProgressScreen deneme");
+            stage.setScene(new Scene(new ProgressScreen(), 1000, 650));
+            stage.show();
+        }
     }
 }
