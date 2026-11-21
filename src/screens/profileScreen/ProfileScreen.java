@@ -1,0 +1,62 @@
+package screens.profileScreen;
+
+import javafx.fxml.FXML;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.TextField;
+import utils.Validator;
+
+public class ProfileScreen {
+    @FXML private Label avatarLabel;
+    @FXML private TextField nameField;
+    @FXML private TextField emailField;
+    @FXML private TextField departmentField;
+    @FXML private Label messageLabel;
+    @FXML private Label completedLabel;
+    @FXML private Label streakLabel;
+    @FXML private Label overallLabel;
+    @FXML private Label dsPercent, projectPercent, otherPercent;
+    @FXML private ProgressBar dsBar, projectBar, otherBar;
+
+    @FXML
+    private  void initialize(){
+        setProgress(dsBar, dsPercent,60);
+        setProgress(projectBar,projectPercent,30);
+        setProgress(otherBar,otherPercent,20);
+        nameField.textProperty().addListener((obs, old, name) -> avatarLabel.setText(initials(name)));
+
+    }
+    @FXML
+    private void onSave(){
+        if(!Validator.isNotBlank(nameField.getText())){
+            showMessage("Ad Soyad boş olamaz. ", false);
+        } else if (!emailField.getText().contains("@")) {
+            showMessage("Geçerli bir e-posta gir. ", false);
+        }else {
+            showMessage("Profil güncellendi ", true);
+        }
+    }
+    @FXML
+    private  void  onNewTask(){
+
+    }
+    @FXML
+    private void onLogout(){
+
+    }
+    private void setProgress(ProgressBar bar,Label label,int percent){
+        bar.setProgress((percent / 100.0));
+        label.setText("%" + percent);
+    }
+    private void showMessage(String text, boolean success){
+        messageLabel.setText(text);
+        messageLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: " + (success ? "#2dbe7e" : "#e5484d") + ";");
+    }
+    private static String initials(String name) {
+        StringBuilder sb = new StringBuilder();
+        for (String part : name.trim().split("\\s+")){
+            if(!part.isEmpty() && sb.length() < 2) sb.append(Character.toUpperCase(part.charAt(0)));
+        }
+        return sb.length() == 0 ? "?": sb.toString();
+    }
+}
