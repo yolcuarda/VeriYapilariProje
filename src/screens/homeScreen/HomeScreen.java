@@ -21,22 +21,20 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.stage.Stage;
+import static screens.Theme.AMBER;
+import static screens.Theme.BANNER;
+import static screens.Theme.BG;
+import static screens.Theme.CARD;
+import static screens.Theme.GREEN;
+import static screens.Theme.INNER;
+import static screens.Theme.MUTED;
+import static screens.Theme.PRIMARY;
+import static screens.Theme.RED;
+import static screens.Theme.TEXT;
 
 public class HomeScreen extends BorderPane {
 
     // RENKLER
-    private static final String BG =
-            "linear-gradient(to bottom right, #34478A, #4A62AE)";
-    private static final String BANNER =
-            "linear-gradient(to right, #5B6EE1, #FF6A00)";
-    private static final String CARD = "rgba(255,255,255,0.10)";
-    private static final String INNER = "#2A3868";
-    private static final String TEXT = "#FFFFFF";
-    private static final String MUTED = "#C7D2F0";
-    private static final String PRIMARY = "#5BB8F5";
-    private static final String RED = "#EF4444";
-    private static final String AMBER = "#F59E0B";
-    private static final String GREEN = "#10B981";
 
     public HomeScreen() {
 
