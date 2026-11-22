@@ -1,12 +1,15 @@
 package screens.profileScreen;
 
 import javafx.fxml.FXML;
+import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextField;
+import screens.Theme;
 import utils.Validator;
 
 public class ProfileScreen {
+    @FXML private Parent root;
     @FXML private Label avatarLabel;
     @FXML private TextField nameField;
     @FXML private TextField emailField;
@@ -20,6 +23,7 @@ public class ProfileScreen {
 
     @FXML
     private  void initialize(){
+        Theme.apply(root);
         setProgress(dsBar, dsPercent,60);
         setProgress(projectBar,projectPercent,30);
         setProgress(otherBar,otherPercent,20);
@@ -50,7 +54,7 @@ public class ProfileScreen {
     }
     private void showMessage(String text, boolean success){
         messageLabel.setText(text);
-        messageLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: " + (success ? "#2dbe7e" : "#e5484d") + ";");
+        messageLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: " + (success ? Theme.GREEN : Theme.RED) + ";");
     }
     private static String initials(String name) {
         StringBuilder sb = new StringBuilder();
