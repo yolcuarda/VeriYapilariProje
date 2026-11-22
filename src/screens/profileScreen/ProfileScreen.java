@@ -7,6 +7,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextField;
 import screens.Theme;
+import services.UserService;
 import utils.Validator;
 
 import java.io.IOException;
@@ -50,7 +51,8 @@ public class ProfileScreen {
     }
     @FXML
     private void onLogout(){
-        // TODO (bağlantı): oturumu UserService ile kapat.
+        // Oturumu kapat, giriş ekranına dön
+        UserService.getInstance().logout();
         openScreen("/screens/loginScreen/LoginScreen.fxml");
     }
 
