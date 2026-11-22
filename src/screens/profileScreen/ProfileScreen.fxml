@@ -3,62 +3,63 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="screens.profileScreen.ProfileScreen" spacing="14"
-      style="-fx-background-color: #1b2331; -fx-background: #1b2331; -fx-base: #2a3a52; -fx-control-inner-background: #1a2230; -fx-accent: #4a8af4; -fx-focus-color: #4a8af4; -fx-faint-focus-color: transparent; -fx-font-family: 'Segoe UI'; -fx-padding: 18;">
 
-    <VBox spacing="4" style="-fx-background-color: linear-gradient(to right, #2a3f66, #a0553a); -fx-background-radius: 14; -fx-padding: 20 24;">
-        <Label text="Profilin" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #e8edf5;" />
-        <Label text="&quot;Her gün biraz daha iyi.&quot;" style="-fx-font-size: 13px; -fx-text-fill: #d5dce8;" />
+<VBox fx:id="root" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="screens.profileScreen.ProfileScreen" spacing="15">
+
+    <VBox spacing="6" style="-fx-background-color: -banner; -fx-background-radius: 14; -fx-padding: 20 24;">
+        <Label text="Profilin" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: white;" />
+        <Label text="&quot;Her gün biraz daha iyi.&quot;" style="-fx-font-size: 13px; -fx-text-fill: -text;" />
     </VBox>
 
-    <HBox spacing="14" VBox.vgrow="ALWAYS">
-        <VBox spacing="8" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: #233042; -fx-background-radius: 14; -fx-padding: 16 18;">
+    <HBox spacing="15" VBox.vgrow="ALWAYS">
+
+        <VBox spacing="8" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -card; -fx-background-radius: 14; -fx-padding: 16 18;">
             <Label fx:id="avatarLabel" text="AA"
-                   style="-fx-background-color: linear-gradient(to bottom right, #4a8af4, #a0553a); -fx-background-radius: 36; -fx-min-width: 72; -fx-min-height: 72; -fx-max-width: 72; -fx-max-height: 72; -fx-alignment: center; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: white;" />
-            <Label text="Ad Soyad" style="-fx-font-size: 12px; -fx-text-fill: #98a4b8;" />
+                   style="-fx-background-color: -banner; -fx-background-radius: 36; -fx-min-width: 72; -fx-min-height: 72; -fx-max-width: 72; -fx-max-height: 72; -fx-alignment: center; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: white;" />
+            <Label text="Ad Soyad" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
             <TextField fx:id="nameField" style="-fx-font-size: 14px;" />
-            <Label text="E-posta" style="-fx-font-size: 12px; -fx-text-fill: #98a4b8;" />
+            <Label text="E-posta" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
             <TextField fx:id="emailField" style="-fx-font-size: 14px;" />
-            <Label text="Bölüm" style="-fx-font-size: 12px; -fx-text-fill: #98a4b8;" />
+            <Label text="Bölüm" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
             <TextField fx:id="departmentField" style="-fx-font-size: 14px;" />
             <Button onAction="#onSave" text="Kaydet"
-                    style="-fx-base: #4a8af4; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
+                    style="-fx-base: -primary; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
             <Label fx:id="messageLabel" style="-fx-font-size: 12px;" />
         </VBox>
 
 
-        <VBox spacing="10" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: #233042; -fx-background-radius: 14; -fx-padding: 16 18;">
-            <Label text="İstatistikler" style="-fx-font-size: 16px; -fx-font-weight: bold;" />
+        <VBox spacing="10" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -card; -fx-background-radius: 14; -fx-padding: 16 18;">
+            <Label text="İstatistikler" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -text;" />
             <HBox spacing="10">
-                <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: #1a2230; -fx-background-radius: 12; -fx-padding: 12 14;">
-                    <Label fx:id="completedLabel" text="0" style="-fx-font-size: 22px; -fx-font-weight: bold;" />
-                    <Label text="Tamamlanan" style="-fx-font-size: 12px; -fx-text-fill: #98a4b8;" />
+                <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -inner; -fx-background-radius: 10; -fx-padding: 12 14;">
+                    <Label fx:id="completedLabel" text="0" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -text;" />
+                    <Label text="Tamamlanan" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                 </VBox>
-                <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: #1a2230; -fx-background-radius: 12; -fx-padding: 12 14;">
-                    <Label fx:id="streakLabel" text="0" style="-fx-font-size: 22px; -fx-font-weight: bold;" />
-                    <Label text="Gün seri" style="-fx-font-size: 12px; -fx-text-fill: #98a4b8;" />
+                <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -inner; -fx-background-radius: 10; -fx-padding: 12 14;">
+                    <Label fx:id="streakLabel" text="0" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -text;" />
+                    <Label text="Gün seri" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                 </VBox>
-                <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: #1a2230; -fx-background-radius: 12; -fx-padding: 12 14;">
-                    <Label fx:id="overallLabel" text="\%0" style="-fx-font-size: 22px; -fx-font-weight: bold;" />
-                    <Label text="Genel" style="-fx-font-size: 12px; -fx-text-fill: #98a4b8;" />
+                <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -inner; -fx-background-radius: 10; -fx-padding: 12 14;">
+                    <Label fx:id="overallLabel" text="\%0" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -text;" />
+                    <Label text="Genel" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                 </VBox>
             </HBox>
 
-            <Label text="Genel İlerleme" style="-fx-font-size: 16px; -fx-font-weight: bold;" />
-            <HBox><Label text="Veri Yapıları" /><Region HBox.hgrow="ALWAYS" /><Label fx:id="dsPercent" text="\%0" style="-fx-font-size: 12px; -fx-text-fill: #98a4b8;" /></HBox>
+            <Label text="Genel İlerleme" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -text;" />
+            <HBox><Label text="Veri Yapıları" style="-fx-text-fill: -text;" /><Region HBox.hgrow="ALWAYS" /><Label fx:id="dsPercent" text="\%0" style="-fx-font-size: 12px; -fx-text-fill: -muted;" /></HBox>
             <ProgressBar fx:id="dsBar" maxWidth="Infinity" progress="0" />
-            <HBox><Label text="Proje Geliştirme" /><Region HBox.hgrow="ALWAYS" /><Label fx:id="projectPercent" text="\%0" style="-fx-font-size: 12px; -fx-text-fill: #98a4b8;" /></HBox>
+            <HBox><Label text="Proje Geliştirme" style="-fx-text-fill: -text;" /><Region HBox.hgrow="ALWAYS" /><Label fx:id="projectPercent" text="\%0" style="-fx-font-size: 12px; -fx-text-fill: -muted;" /></HBox>
             <ProgressBar fx:id="projectBar" maxWidth="Infinity" progress="0" />
-            <HBox><Label text="Diğer" /><Region HBox.hgrow="ALWAYS" /><Label fx:id="otherPercent" text="\%0" style="-fx-font-size: 12px; -fx-text-fill: #98a4b8;" /></HBox>
-            <ProgressBar fx:id="otherBar" maxWidth="Infinity" progress="0" style="-fx-accent: #2dbe7e;" />
+            <HBox><Label text="Diğer" style="-fx-text-fill: -text;" /><Region HBox.hgrow="ALWAYS" /><Label fx:id="otherPercent" text="\%0" style="-fx-font-size: 12px; -fx-text-fill: -muted;" /></HBox>
+            <ProgressBar fx:id="otherBar" maxWidth="Infinity" progress="0" style="-fx-accent: -green;" />
 
             <Region VBox.vgrow="ALWAYS" />
             <HBox spacing="8">
                 <Button onAction="#onNewTask" text="Yeni Görev"
-                        style="-fx-base: #4a8af4; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
+                        style="-fx-base: -primary; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
                 <Button onAction="#onLogout" text="Çıkış Yap"
-                        style="-fx-base: #e5484d; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
+                        style="-fx-base: -red; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
             </HBox>
         </VBox>
     </HBox>
