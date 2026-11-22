@@ -1,6 +1,7 @@
 package services;
 
 import data.FileManager;
+import data.mockData.MockData;
 import datastructures.MyHashMap;
 import models.User;
 import utils.Validator;
@@ -42,6 +43,10 @@ public class UserService {
     public UserService(FileManager fileManager) {
         this.fileManager = fileManager;
         this.users = fileManager.loadUsers();
+        // Ortak test hesabı yoksa eklenir
+        if (!users.containsKey(MockData.TEST_USERNAME)) {
+            users.put(MockData.TEST_USERNAME, MockData.testUser());
+        }
     }
 
     // Tüm ekranlar aynı servisi kullansın
