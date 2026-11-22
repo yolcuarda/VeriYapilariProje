@@ -7,6 +7,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import screens.Theme;
+import screens.homeScreen.HomeScreen;
+import services.UserService;
 import utils.Validator;
 
 public class LoginScreen {
@@ -27,12 +29,15 @@ public class LoginScreen {
 
         if (!Validator.isNotBlank(username) || !Validator.isNotBlank(password)){
             messageLabel.setText("Kullanıcı adı ve şifre boş olamaz. ");
-        } else if (!Validator.isValidPassword(password)) {
-            messageLabel.setText("Şifre en az " + Validator.MIN_PASSWORD_LENGTH + " karakter olmalı. ");
+        } else if (UserService.getInstance().login(username, password) == null) {
+            // Giriş başarısız
+            messageLabel.setText("Kullanıcı adı veya şifre hatalı. ");
+            passwordField.clear();
         }
         else {
+            // Giriş başarılı, ana ekrana geç
             messageLabel.setText("");
-            // TODO (bağlantı): UserService ile giriş yap, başarılıysa HomeScreen'e geç.
+            root.getScene().setRoot(new HomeScreen());
         }
     }
 
