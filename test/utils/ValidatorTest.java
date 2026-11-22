@@ -69,4 +69,22 @@ public class ValidatorTest {
     void isValidDate_yanlisFormatGecersiz() {
         assertFalse(Validator.isValidDate("2026-10-19"));
     }
+
+    // containsSeparator
+    @Test
+    void containsSeparator_ayracVarsaTrue() {
+        assertTrue(Validator.containsSeparator("ali;veli"));
+        assertTrue(Validator.containsSeparator(";"));
+    }
+
+    @Test
+    void containsSeparator_ayracYoksaFalse() {
+        assertFalse(Validator.containsSeparator("ali veli"));
+        assertFalse(Validator.containsSeparator(""));
+    }
+
+    @Test
+    void containsSeparator_nullFalse() {
+        assertFalse(Validator.containsSeparator(null));
+    }
 }

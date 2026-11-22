@@ -6,6 +6,7 @@ import java.time.format.DateTimeParseException;
 public class Validator {
 
     public static final int MIN_PASSWORD_LENGTH = 6;
+    public static final char SEPARATOR = ';';
 
     private Validator() {
     }
@@ -34,5 +35,16 @@ public class Validator {
         } catch (DateTimeParseException e) {
             return false;
         }
+    }
+
+    // Dosyada ayraç olarak kullanılan ';' karakteri var mı?
+    public static boolean containsSeparator(String text) {
+        if (text == null) return false;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == SEPARATOR) {
+                return true;
+            }
+        }
+        return false;
     }
 }

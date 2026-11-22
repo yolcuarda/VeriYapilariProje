@@ -1,0 +1,78 @@
+package data;
+
+import datastructures.MyHashMap;
+import models.User;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+public class FileManagerTest {
+
+    // Her test kendi geçici klasörünü alır, gerçek users.csv'ye dokunulmaz
+    @TempDir
+    Path klasor;
+
+    @Test
+    void dosyaYoksaBosMapDoner() {
+        FileManager fm = new FileManager(klasor.resolve("users.csv"));
+        MyHashMap<String, User> users = fm.loadUsers();
+        assertNotNull(users);
+        assertTrue(users.isEmpty());
+    }
+
+    @Test
+    void kaydedilenKullaniciAyniHaliyleOkunur() {
+        FileManager fm = new FileManager(klasor.resolve("users.csv"));
+        MyHashMap<String, User> users = new MyHashMap<>();
+        users.put("arda", new User("arda", "tuz:hash", "Arda Yolcu", "arda@ornek.com", "BM"));
+
+        assertTrue(fm.saveUsers(users));
+
+        MyHashMap<String, User> okunan = fm.loadUsers();
+        User u = assertInstanceOf(User.class, okunan.get("arda"));
+        assertEquals("arda", u.getUsername());
+        assertEquals("tuz:hash", u.getPasswordHash());
+        assertEquals("Arda Yolcu", u.getFullName());
+        assertEquals("arda@ornek.com", u.getEmail());
+        assertEquals("BM", u.getDepartment());
+    }
+
+    @Test
+    void bosAlanlarKorunur() {
+        FileManager fm = new FileManager(klasor.resolve("users.csv"));
+        MyHashMap<String, User> users = new MyHashMap<>();
+        users.put("ali", new User("ali", "tuz:hash", "Ali", "", ""));
+        fm.saveUsers(users);
+
+        User u = fm.loadUsers().get("ali");
+        assertNotNull(u);
+        assertEquals("", u.getEmail());
+        assertEquals("", u.getDepartment());
+    }
+
+    @Test
+    void bozukSatirAtlanir() throws IOException {
+        Path dosya = klasor.resolve("users.csv");
+        Files.writeString(dosya,
+                "eksik;satir;var\n" +
+                "arda;tuz:hash;Arda;a@b.c;BM\n", StandardCharsets.UTF_8);
+
+        MyHashMap<String, User> users = new FileManager(dosya).loadUsers();
+        assertEquals(1, users.size());
+        assertTrue(users.containsKey("arda"));
+    }
+
+    @Test
+    void klasorYoksaOlusturulur() {
+        Path dosya = klasor.resolve("yeni").resolve("users.csv");
+        FileManager fm = new FileManager(dosya);
+        assertTrue(fm.saveUsers(new MyHashMap<>()));
+        assertTrue(Files.exists(dosya));
+    }
+}
