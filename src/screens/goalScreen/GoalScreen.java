@@ -1,19 +1,29 @@
 package screens.goalScreen;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Consumer;
+
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -38,38 +48,28 @@ public class GoalScreen extends BorderPane {
     // Renkler (Alaaddin'in ekranlarına göre)
     private static final String HEADER = "#232F5A";
 
-    // GEÇİCİ örnek veri: GoalService ve TaskService'ten gelecek
-    private static final String[] GOALS = {
+    private static final String[] COLUMNS = {"Görev", "Öncelik", "Son Tarih", "Süre", "Durum"};
+
+    // Dinamik hedef ve görev listeleri
+    private final ObservableList<String> goals = FXCollections.observableArrayList(
             "Finale kadar 40 saat Veri Yapıları çalışmak",
             "Java Projesi Geliştirmek",
             "Kişisel Gelişim"
-    };
+    );
 
-    private static final String[][][] TASKS = {
-            {
-                    {"Bağlı Liste çalışması", "Yüksek", "20.11.2026", "90 dk", "Bekliyor"},
-                    {"Yığın ve Kuyruk örnekleri", "Orta", "22.11.2026", "90 dk", "Devam Ediyor"},
-                    {"Hash tablosu tekrarı", "Orta", "25.11.2026", "60 dk", "Bekliyor"},
-                    {"İkili arama ağacı", "Acil", "27.11.2026", "120 dk", "Bekliyor"}
-            },
-            {
-                    {"Ekran taslaklarını çizmek", "Yüksek", "30.10.2026", "60 dk", "Tamamlandı"},
-                    {"HomeScreen yazmak", "Yüksek", "01.11.2026", "180 dk", "Tamamlandı"},
-                    {"GoalScreen yazmak", "Orta", "05.11.2026", "120 dk", "Devam Ediyor"}
-            },
-            {
-                    {"Günlük kitap okuma", "Düşük", "15.11.2026", "30 dk", "Bekliyor"},
-                    {"Haftalık değerlendirme", "Düşük", "20.11.2026", "30 dk", "Bekliyor"}
-            }
-    };
-
-    private static final String[] COLUMNS = {"Görev", "Öncelik", "Son Tarih", "Süre", "Durum"};
+    private final List<ObservableList<String[]>> tasksByGoal = new ArrayList<>();
 
     private final ListView<String> goalList = new ListView<>();
     private final TableView<String[]> table = new TableView<>();
     private final Label tasksTitle = label("Görevler", 17, true, TEXT);
 
+    // İleride GoalService bağlamak için opsiyonel dinleyiciler
+    private Consumer<String> onGoalAdded;
+    private Consumer<String> onGoalDeleted;
+
     public GoalScreen() {
+        initSampleTasks();
+
         setStyle("-fx-background-color: " + BG + "; -fx-font-family: 'Segoe UI';");
         setPadding(new Insets(20));
         setTop(createBanner());
@@ -78,7 +78,35 @@ public class GoalScreen extends BorderPane {
 
         goalList.getSelectionModel().selectedIndexProperty().addListener(
                 (obs, oldIndex, newIndex) -> showTasks(newIndex.intValue()));
-        goalList.getSelectionModel().select(0);
+        if (!goals.isEmpty()) {
+            goalList.getSelectionModel().select(0);
+        }
+    }
+
+    private void initSampleTasks() {
+        tasksByGoal.add(FXCollections.observableArrayList(Arrays.asList(
+                new String[]{"Bağlı Liste çalışması", "Yüksek", "20.11.2026", "90 dk", "Bekliyor"},
+                new String[]{"Yığın ve Kuyruk örnekleri", "Orta", "22.11.2026", "90 dk", "Devam Ediyor"},
+                new String[]{"Hash tablosu tekrarı", "Orta", "25.11.2026", "60 dk", "Bekliyor"},
+                new String[]{"İkili arama ağacı", "Acil", "27.11.2026", "120 dk", "Bekliyor"}
+        )));
+        tasksByGoal.add(FXCollections.observableArrayList(Arrays.asList(
+                new String[]{"Ekran taslaklarını çizmek", "Yüksek", "30.10.2026", "60 dk", "Tamamlandı"},
+                new String[]{"HomeScreen yazmak", "Yüksek", "01.11.2026", "180 dk", "Tamamlandı"},
+                new String[]{"GoalScreen yazmak", "Orta", "05.11.2026", "120 dk", "Devam Ediyor"}
+        )));
+        tasksByGoal.add(FXCollections.observableArrayList(Arrays.asList(
+                new String[]{"Günlük kitap okuma", "Düşük", "15.11.2026", "30 dk", "Bekliyor"},
+                new String[]{"Haftalık değerlendirme", "Düşük", "20.11.2026", "30 dk", "Bekliyor"}
+        )));
+    }
+
+    public void setOnGoalAdded(Consumer<String> onGoalAdded) {
+        this.onGoalAdded = onGoalAdded;
+    }
+
+    public void setOnGoalDeleted(Consumer<String> onGoalDeleted) {
+        this.onGoalDeleted = onGoalDeleted;
     }
 
     private VBox createBanner() {
@@ -111,7 +139,7 @@ public class GoalScreen extends BorderPane {
         VBox card = createCard();
         card.getChildren().add(label("Hedeflerim", 17, true, TEXT));
 
-        goalList.setItems(FXCollections.observableArrayList(GOALS));
+        goalList.setItems(goals);
         goalList.setStyle("-fx-control-inner-background: " + INNER + ";"
                 + "-fx-background-color: " + INNER + "; -fx-background-radius: 10;");
         goalList.setCellFactory(lv -> new ListCell<>() {
@@ -132,14 +160,70 @@ public class GoalScreen extends BorderPane {
         });
         VBox.setVgrow(goalList, Priority.ALWAYS);
 
-        // Butonlar şimdilik boş. GoalService hazır olunca bağlanacak.
         Button add = createButton("Hedef Ekle", PRIMARY);
         Button delete = createButton("Hedef Sil", "#F97316");
+
+        add.setOnAction(e -> handleAddGoal());
+        delete.setOnAction(e -> handleDeleteGoal());
+
         HBox.setHgrow(add, Priority.ALWAYS);
         HBox.setHgrow(delete, Priority.ALWAYS);
 
         card.getChildren().addAll(goalList, new HBox(10, add, delete));
         return card;
+    }
+
+    private void handleAddGoal() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Yeni Hedef");
+        dialog.setHeaderText("Yeni bir hedef oluştur");
+        dialog.setContentText("Hedef adı:");
+
+        dialog.showAndWait().ifPresent(input -> {
+            String trimmed = input.trim();
+            if (!trimmed.isEmpty()) {
+                goals.add(trimmed);
+                tasksByGoal.add(FXCollections.observableArrayList());
+                goalList.getSelectionModel().select(goals.size() - 1);
+                if (onGoalAdded != null) {
+                    onGoalAdded.accept(trimmed);
+                }
+            }
+        });
+    }
+
+    private void handleDeleteGoal() {
+        int selectedIndex = goalList.getSelectionModel().getSelectedIndex();
+        if (selectedIndex < 0 || selectedIndex >= goals.size()) {
+            Alert warning = new Alert(Alert.AlertType.WARNING);
+            warning.setTitle("Uyarı");
+            warning.setHeaderText(null);
+            warning.setContentText("Lütfen silmek için listeden bir hedef seçin.");
+            warning.showAndWait();
+            return;
+        }
+
+        String removedGoal = goals.get(selectedIndex);
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Hedefi Sil");
+        confirm.setHeaderText(null);
+        confirm.setContentText("\"" + removedGoal + "\" hedefini silmek istediğinize emin misiniz?");
+
+        confirm.showAndWait().ifPresent(response -> {
+            if (response == ButtonType.OK) {
+                goals.remove(selectedIndex);
+                tasksByGoal.remove(selectedIndex);
+                if (onGoalDeleted != null) {
+                    onGoalDeleted.accept(removedGoal);
+                }
+                if (!goals.isEmpty()) {
+                    int nextIndex = Math.min(selectedIndex, goals.size() - 1);
+                    goalList.getSelectionModel().select(nextIndex);
+                } else {
+                    showTasks(-1);
+                }
+            }
+        });
     }
 
     private VBox createRightCard() {
@@ -184,13 +268,13 @@ public class GoalScreen extends BorderPane {
     }
 
     private void showTasks(int goalIndex) {
-        if (goalIndex < 0) {
+        if (goalIndex < 0 || goalIndex >= goals.size()) {
             tasksTitle.setText("Görevler");
-            table.getItems().clear();
+            table.setItems(FXCollections.observableArrayList());
             return;
         }
-        tasksTitle.setText("Görevler: " + GOALS[goalIndex]);
-        table.setItems(FXCollections.observableArrayList(TASKS[goalIndex]));
+        tasksTitle.setText("Görevler: " + goals.get(goalIndex));
+        table.setItems(tasksByGoal.get(goalIndex));
     }
 
     private TableCell<String[], String> textCell() {
@@ -240,8 +324,11 @@ public class GoalScreen extends BorderPane {
     private Button createButton(String text, String color) {
         Button b = new Button(text);
         b.setMaxWidth(Double.MAX_VALUE);
+        b.setCursor(Cursor.HAND);
         b.setStyle("-fx-background-color: " + color + "; -fx-text-fill: white;"
                 + "-fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 16;");
+        b.setOnMouseEntered(e -> b.setOpacity(0.88));
+        b.setOnMouseExited(e -> b.setOpacity(1.0));
         return b;
     }
 

@@ -3,6 +3,7 @@ package screens.homeScreen;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -34,7 +35,16 @@ import static screens.Theme.TEXT;
 
 public class HomeScreen extends BorderPane {
 
-    // RENKLER
+    // Ekran geçişleri için dışarıdan bağlanabilen olay dinleyicileri
+    private Runnable onGoToUrgentTask;
+    private Runnable onNewGoal;
+    private Runnable onAddTask;
+    private Runnable onOpenTimer;
+
+    private Button urgentTaskButton;
+    private Button newGoalButton;
+    private Button addTaskButton;
+    private Button timerButton;
 
     public HomeScreen() {
 
@@ -49,6 +59,59 @@ public class HomeScreen extends BorderPane {
 
         setCenter(scroll);
         BorderPane.setMargin(scroll, new Insets(15, 0, 0, 0));
+
+        setupButtonActions();
+    }
+
+    // Dış sınıflardan (Main / Navbar) ekran yönlendirmesi bağlamak için setter metotları
+    public void setOnGoToUrgentTask(Runnable action) {
+        this.onGoToUrgentTask = action;
+    }
+
+    public void setOnNewGoal(Runnable action) {
+        this.onNewGoal = action;
+    }
+
+    public void setOnAddTask(Runnable action) {
+        this.onAddTask = action;
+    }
+
+    public void setOnOpenTimer(Runnable action) {
+        this.onOpenTimer = action;
+    }
+
+    private void setupButtonActions() {
+        urgentTaskButton.setOnAction(e -> {
+            if (onGoToUrgentTask != null) {
+                onGoToUrgentTask.run();
+            } else {
+                System.out.println("Göreve Git tıklandı -> İlgili görev ekranına yönlendiriliyor.");
+            }
+        });
+
+        newGoalButton.setOnAction(e -> {
+            if (onNewGoal != null) {
+                onNewGoal.run();
+            } else {
+                System.out.println("Yeni Hedef tıklandı -> GoalScreen açılıyor.");
+            }
+        });
+
+        addTaskButton.setOnAction(e -> {
+            if (onAddTask != null) {
+                onAddTask.run();
+            } else {
+                System.out.println("Görev Ekle tıklandı -> TaskAddScreen açılıyor.");
+            }
+        });
+
+        timerButton.setOnAction(e -> {
+            if (onOpenTimer != null) {
+                onOpenTimer.run();
+            } else {
+                System.out.println("Zamanlayıcı tıklandı -> Zamanlayıcı açılıyor.");
+            }
+        });
     }
 
     private VBox createBanner() {
@@ -123,14 +186,14 @@ public class HomeScreen extends BorderPane {
 
         top.setAlignment(Pos.CENTER_LEFT);
 
-        Button go = createButton("Göreve Git");
-        go.setMaxWidth(Double.MAX_VALUE);
+        urgentTaskButton = createButton("Göreve Git");
+        urgentTaskButton.setMaxWidth(Double.MAX_VALUE);
 
         VBox inner = new VBox(
                 10,
                 top,
                 label("Bugün • 11:00 - 12:30", 12, false, MUTED),
-                go
+                urgentTaskButton
         );
 
         inner.setPadding(new Insets(12));
@@ -140,12 +203,16 @@ public class HomeScreen extends BorderPane {
 
         VBox quick = createCard("Hızlı Erişim");
 
+        newGoalButton = createButton("Yeni Hedef");
+        addTaskButton = createButton("Görev Ekle");
+        timerButton = createButton("Zamanlayıcı");
+
         quick.getChildren().add(
                 new HBox(
                         10,
-                        createButton("Yeni Hedef"),
-                        createButton("Görev Ekle"),
-                        createButton("Zamanlayıcı")
+                        newGoalButton,
+                        addTaskButton,
+                        timerButton
                 )
         );
 
@@ -215,12 +282,17 @@ public class HomeScreen extends BorderPane {
     private Button createButton(String text) {
 
         Button b = new Button(text);
+        b.setCursor(Cursor.HAND);
 
-        b.setStyle(
+        String baseStyle =
                 "-fx-background-color: " + PRIMARY +
                 "; -fx-text-fill: white;" +
-                "-fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 16;"
-        );
+                "-fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 16;";
+
+        b.setStyle(baseStyle);
+
+        b.setOnMouseEntered(e -> b.setOpacity(0.88));
+        b.setOnMouseExited(e -> b.setOpacity(1.0));
 
         return b;
     }
@@ -252,12 +324,22 @@ public class HomeScreen extends BorderPane {
 
         CheckBox check = new CheckBox();
         check.setSelected(done);
+        check.setCursor(Cursor.HAND);
 
+        Label titleLabel = label(name, 13, true, done ? MUTED : TEXT);
         VBox texts = new VBox(
                 2,
-                label(name, 13, true, TEXT),
+                titleLabel,
                 label(time, 12, false, MUTED)
         );
+
+        // Görev işaretlendiğinde görsel durumunu güncelle
+        check.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
+            titleLabel.setStyle(
+                    "-fx-text-fill: " + (isSelected ? MUTED : TEXT) +
+                    "; -fx-font-size: 13px; -fx-font-weight: bold;"
+            );
+        });
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -340,39 +422,27 @@ public class HomeScreen extends BorderPane {
         double radius = 45;
         double strokeWidth = 10;
 
-        // Arka plan halkası
         Circle track = new Circle(radius);
-
         track.setFill(Color.TRANSPARENT);
         track.setStroke(Color.web(INNER));
         track.setStrokeWidth(strokeWidth);
 
-        // Yeşil ilerleme halkası
         Circle progress = new Circle(radius);
-
         progress.setFill(Color.TRANSPARENT);
         progress.setStroke(Color.web(GREEN));
         progress.setStrokeWidth(strokeWidth);
-
-        // Yuvarlak uçlar
         progress.setStrokeLineCap(StrokeLineCap.ROUND);
 
-        // Çemberin çevresi
         double circumference = 2 * Math.PI * radius;
-
-        // Yüzdeye göre yeşil dolgu uzunluğu
         double progressLength = circumference * safePercent / 100.0;
 
-        // Yeşil dolgu ve boşluk uzunluğu
         progress.getStrokeDashArray().addAll(
                 progressLength,
                 circumference - progressLength
         );
 
-        // Başlangıç noktasını saat 12 yönüne getir
         progress.setRotate(-90);
 
-        // Ortadaki yazılar
         VBox texts = new VBox(
                 label("%" + safePercent, 20, true, TEXT),
                 label("Tamamlandı", 11, false, MUTED)
