@@ -61,7 +61,7 @@ public class FileManagerTest {
         Path dosya = klasor.resolve("users.csv");
         Files.writeString(dosya,
                 "eksik;satir;var\n" +
-                        "arda;tuz:hash;Arda;a@b.c;BM\n", StandardCharsets.UTF_8);
+                "arda;tuz:hash;Arda;a@b.c;BM\n", StandardCharsets.UTF_8);
 
         MyHashMap<String, User> users = new FileManager(dosya).loadUsers();
         assertEquals(1, users.size());

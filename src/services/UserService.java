@@ -18,6 +18,7 @@ public class UserService {
         SUCCESS("Kayıt başarılı. Giriş yapabilirsin."),
         EMPTY_FIELDS("Kullanıcı adı, ad soyad ve şifre boş olamaz."),
         INVALID_EMAIL("Geçerli bir e-posta gir."),
+        INVALID_CHARACTER("Alanlarda " + Validator.SEPARATOR + " karakteri kullanılamaz."),
         INVALID_PASSWORD("Şifre en az " + Validator.MIN_PASSWORD_LENGTH + " karakter olmalı."),
         PASSWORD_MISMATCH("Şifreler eşleşmiyor."),
         USERNAME_TAKEN("Bu kullanıcı adı alınmış."),
@@ -61,6 +62,10 @@ public class UserService {
                            String password, String passwordAgain) {
         if (!Validator.isNotBlank(username) || !Validator.isNotBlank(fullName) || !Validator.isNotBlank(password)) {
             return Result.EMPTY_FIELDS;
+        }
+        if (Validator.containsSeparator(username) || Validator.containsSeparator(fullName)
+                || Validator.containsSeparator(email) || Validator.containsSeparator(department)) {
+            return Result.INVALID_CHARACTER;
         }
         if (Validator.isNotBlank(email) && !email.contains("@")) {
             return Result.INVALID_EMAIL;

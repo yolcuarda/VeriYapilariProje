@@ -3,7 +3,6 @@ package services;
 import data.FileManager;
 import data.mockData.MockData;
 import models.User;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -127,7 +126,6 @@ public class UserServiceTest {
         assertInstanceOf(User.class, yeniden.login("arda", "123456"));
     }
 
-    @Disabled("Issue: kullanıcı adında ';' varsa kayıttan sonra giriş yapılamıyor")
     @Test
     void ayracIcerenKullaniciAdiKayittanSonraBozulmamali() {
         UserService.Result sonuc = yeniServis().register("ali;veli", "Ali", "", "", "123456", "123456");
@@ -135,5 +133,15 @@ public class UserServiceTest {
         // Ya kayıt reddedilmeli ya da yeniden açılınca aynı adla giriş yapılabilmeli
         assertTrue(sonuc != UserService.Result.SUCCESS || yeniden.login("ali;veli", "123456") != null,
                 "Kayıt başarılı dendi ama program yeniden açılınca giriş yapılamıyor");
+    }
+
+    @Test
+    void ayracIcerenGirdiInvalidCharacterDoner() {
+        UserService s = yeniServis();
+        assertEquals(UserService.Result.INVALID_CHARACTER,
+                s.register("ali;veli", "Ali", "", "", "123456", "123456"));
+        assertEquals(UserService.Result.INVALID_CHARACTER,
+                s.register("ali", "Ali;Veli", "", "", "123456", "123456"));
+        assertFalse(s.isUsernameTaken("ali;veli"));
     }
 }
