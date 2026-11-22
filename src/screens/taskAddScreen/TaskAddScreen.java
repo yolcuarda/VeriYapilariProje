@@ -1,7 +1,9 @@
 package screens.taskAddScreen;
 
 import javafx.fxml.FXML;
+import javafx.scene.Parent;
 import javafx.scene.control.*;
+import screens.Theme;
 import utils.Validator;
 
 import java.time.LocalDate;
@@ -14,6 +16,7 @@ public class TaskAddScreen {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
+    @FXML private Parent root;
     @FXML private TextField titleField;
     @FXML private TextArea descriptionArea;
     @FXML private DatePicker datePicker;
@@ -30,6 +33,7 @@ public class TaskAddScreen {
 
     @FXML
     private void initialize() {
+        Theme.apply(root);
         categoryBox.getItems().setAll("Veri Yapıları", "Proje Geliştirme", "Diğer");
         categoryBox.getSelectionModel().selectFirst();
         datePicker.setValue(LocalDate.now());
@@ -86,7 +90,7 @@ public class TaskAddScreen {
 
     private void showMessage(String text, boolean success) {
         messageLabel.setText(text);
-        messageLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: " + (success ? "#2dbe7e" : "#e5484d") + ";");
+        messageLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: " + (success ? Theme.GREEN : Theme.RED) + ";");
     }
 
     private String getPriority() {
@@ -95,9 +99,9 @@ public class TaskAddScreen {
 
 
     private static String priorityColor(String priority) {
-        if (priority.equals("Yüksek")) return "#e5484d";
-        if (priority.equals("Düşük")) return "#2dbe7e";
-        return "#f0a20b";
+        if (priority.equals("Yüksek")) return Theme.RED;
+        if (priority.equals("Düşük")) return Theme.GREEN;
+        return Theme.AMBER;
     }
     private void updatePreview() {
         String title = titleField.getText().trim();
@@ -109,7 +113,7 @@ public class TaskAddScreen {
 
         for (Toggle t : priorityGroup.getToggles()) {
             ToggleButton b = (ToggleButton) t;
-            String bg = b.isSelected() ? priorityColor(b.getText()) : "#1a2230";
+            String bg = b.isSelected() ? priorityColor(b.getText()) : Theme.BG;
             b.setStyle("-fx-background-color: " + bg + "; -fx-text-fill: white; -fx-font-weight: bold;"
                     + " -fx-background-radius: 6; -fx-padding: 7 16; -fx-cursor: hand;");
         }
