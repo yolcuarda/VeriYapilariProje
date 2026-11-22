@@ -1,12 +1,16 @@
 package screens.profileScreen;
 
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextField;
 import screens.Theme;
 import utils.Validator;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
 
 public class ProfileScreen {
     @FXML private Parent root;
@@ -42,11 +46,21 @@ public class ProfileScreen {
     }
     @FXML
     private  void  onNewTask(){
-
+        openScreen("/screens/taskAddScreen/TaskAddScreen.fxml");
     }
     @FXML
     private void onLogout(){
+        // TODO (bağlantı): oturumu UserService ile kapat.
+        openScreen("/screens/loginScreen/LoginScreen.fxml");
+    }
 
+
+    private void openScreen(String fxml) {
+        try {
+            root.getScene().setRoot(FXMLLoader.load(getClass().getResource(fxml)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
     private void setProgress(ProgressBar bar,Label label,int percent){
         bar.setProgress((percent / 100.0));

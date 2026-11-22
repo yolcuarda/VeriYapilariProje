@@ -21,7 +21,8 @@
             <Label fx:id="messageLabel" style="-fx-font-size: 12px; -fx-text-fill: -red;" />
             <Button defaultButton="true" maxWidth="Infinity" onAction="#onLogin" text="Giriş Yap"
                     style="-fx-base: -primary; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
-            <Label text="Hesabın yok mu? Kayıt ol" style="-fx-font-size: 12px; -fx-text-fill: -primary;" />
+            <Hyperlink text="Hesabın yok mu? Kayıt ol" onAction="#onRegister"
+                       style="-fx-font-size: 12px; -fx-text-fill: -primary; -fx-padding: 0; -fx-border-color: transparent;" />
         </VBox>
     </VBox>
 </StackPane>
