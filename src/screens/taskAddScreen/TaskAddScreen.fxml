@@ -11,14 +11,14 @@
         <ToggleGroup fx:id="priorityGroup" />
     </fx:define>
 
-    <VBox spacing="6" style="-fx-background-color: -banner; -fx-background-radius: 10; -fx-padding: 20 24;">
+    <VBox spacing="6" style="-fx-background-color: -banner; -fx-background-radius: 14; -fx-padding: 20 24;">
         <Label text="Yeni bir görev ekle." style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: white;" />
         <Label text="&quot;Planlanan iş, yarısı bitmiş iştir.&quot;" style="-fx-font-size: 13px; -fx-text-fill: -text;" />
     </VBox>
 
     <HBox spacing="15" VBox.vgrow="ALWAYS">
 
-        <VBox spacing="8" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -card; -fx-background-radius: 10; -fx-padding: 16 18;">
+        <VBox spacing="8" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -card; -fx-background-radius: 14; -fx-padding: 16 18;">
             <Label text="Başlık" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
             <TextField fx:id="titleField" promptText="Örn. Yığın ve Kuyruk örnekleri" style="-fx-font-size: 14px;" />
             <Label text="Açıklama" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
@@ -44,14 +44,14 @@
                 <Button defaultButton="true" onAction="#onSave" text="Görevi Kaydet"
                         style="-fx-base: -primary; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
                 <Button onAction="#onCancel" text="Temizle"
-                        style="-fx-base: -bg; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
+                        style="-fx-base: -inner; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
             </HBox>
         </VBox>
 
 
-        <VBox spacing="10" prefWidth="320" minWidth="280" style="-fx-background-color: -card; -fx-background-radius: 10; -fx-padding: 16 18;">
+        <VBox spacing="10" prefWidth="320" minWidth="280" style="-fx-background-color: -card; -fx-background-radius: 14; -fx-padding: 16 18;">
             <Label text="Önizleme" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -text;" />
-            <HBox alignment="CENTER_LEFT" spacing="10" style="-fx-background-color: -bg; -fx-background-radius: 8; -fx-padding: 12 14;">
+            <HBox alignment="CENTER_LEFT" spacing="10" style="-fx-background-color: -inner; -fx-background-radius: 10; -fx-padding: 12 14;">
                 <VBox spacing="2">
                     <Label fx:id="previewTitle" text="Görev başlığı" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -text;" />
                     <Label fx:id="previewTime" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />

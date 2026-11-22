@@ -7,14 +7,14 @@
 <VBox fx:id="root" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="screens.profileScreen.ProfileScreen" spacing="15">
 
-    <VBox spacing="6" style="-fx-background-color: -banner; -fx-background-radius: 10; -fx-padding: 20 24;">
+    <VBox spacing="6" style="-fx-background-color: -banner; -fx-background-radius: 14; -fx-padding: 20 24;">
         <Label text="Profilin" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: white;" />
         <Label text="&quot;Her gün biraz daha iyi.&quot;" style="-fx-font-size: 13px; -fx-text-fill: -text;" />
     </VBox>
 
     <HBox spacing="15" VBox.vgrow="ALWAYS">
 
-        <VBox spacing="8" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -card; -fx-background-radius: 10; -fx-padding: 16 18;">
+        <VBox spacing="8" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -card; -fx-background-radius: 14; -fx-padding: 16 18;">
             <Label fx:id="avatarLabel" text="AA"
                    style="-fx-background-color: -banner; -fx-background-radius: 36; -fx-min-width: 72; -fx-min-height: 72; -fx-max-width: 72; -fx-max-height: 72; -fx-alignment: center; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: white;" />
             <Label text="Ad Soyad" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
@@ -29,18 +29,18 @@
         </VBox>
 
 
-        <VBox spacing="10" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -card; -fx-background-radius: 10; -fx-padding: 16 18;">
+        <VBox spacing="10" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -card; -fx-background-radius: 14; -fx-padding: 16 18;">
             <Label text="İstatistikler" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -text;" />
             <HBox spacing="10">
-                <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -bg; -fx-background-radius: 8; -fx-padding: 12 14;">
+                <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -inner; -fx-background-radius: 10; -fx-padding: 12 14;">
                     <Label fx:id="completedLabel" text="0" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -text;" />
                     <Label text="Tamamlanan" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                 </VBox>
-                <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -bg; -fx-background-radius: 8; -fx-padding: 12 14;">
+                <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -inner; -fx-background-radius: 10; -fx-padding: 12 14;">
                     <Label fx:id="streakLabel" text="0" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -text;" />
                     <Label text="Gün seri" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                 </VBox>
-                <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -bg; -fx-background-radius: 8; -fx-padding: 12 14;">
+                <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -inner; -fx-background-radius: 10; -fx-padding: 12 14;">
                     <Label fx:id="overallLabel" text="\%0" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -text;" />
                     <Label text="Genel" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                 </VBox>

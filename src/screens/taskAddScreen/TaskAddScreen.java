@@ -113,7 +113,7 @@ public class TaskAddScreen {
 
         for (Toggle t : priorityGroup.getToggles()) {
             ToggleButton b = (ToggleButton) t;
-            String bg = b.isSelected() ? priorityColor(b.getText()) : Theme.BG;
+            String bg = b.isSelected() ? priorityColor(b.getText()) : Theme.INNER;
             b.setStyle("-fx-background-color: " + bg + "; -fx-text-fill: white; -fx-font-weight: bold;"
                     + " -fx-background-radius: 6; -fx-padding: 7 16; -fx-cursor: hand;");
         }
