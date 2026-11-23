@@ -6,8 +6,8 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import screens.Navigator;
 import screens.Theme;
-import screens.homeScreen.HomeScreen;
 import services.UserService;
 import utils.Validator;
 
@@ -37,7 +37,7 @@ public class LoginScreen {
         else {
             // Giriş başarılı, ana ekrana geç
             messageLabel.setText("");
-            root.getScene().setRoot(new HomeScreen());
+            Navigator.goHome(root.getScene());
         }
     }
 

@@ -23,6 +23,7 @@ import javafx.scene.shape.ArcType;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.stage.Stage;
+import screens.BackButton;
 import static screens.Theme.AMBER;
 import static screens.Theme.BANNER;
 import static screens.Theme.BG;
@@ -62,7 +63,7 @@ public class ProgressScreen extends BorderPane {
     public ProgressScreen() {
         setStyle("-fx-background-color: " + BG + "; -fx-font-family: 'Segoe UI';");
         setPadding(new Insets(20));
-        setTop(createBanner());
+        setTop(new VBox(10, new BackButton(), createBanner()));
 
         VBox content = new VBox(15, createStatRow(), createBottom());
         VBox.setVgrow(content.getChildren().get(1), Priority.ALWAYS);
