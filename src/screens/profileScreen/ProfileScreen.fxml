@@ -2,10 +2,13 @@
 
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import screens.BackButton?>
 
 
 <VBox fx:id="root" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="screens.profileScreen.ProfileScreen" spacing="15">
+
+    <BackButton />
 
     <VBox spacing="6" style="-fx-background-color: -banner; -fx-background-radius: 14; -fx-padding: 20 24;">
         <Label text="Profilin" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: white;" />

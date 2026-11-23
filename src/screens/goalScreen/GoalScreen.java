@@ -32,6 +32,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import screens.BackButton;
 import static screens.Theme.AMBER;
 import static screens.Theme.BANNER;
 import static screens.Theme.BG;
@@ -72,7 +73,7 @@ public class GoalScreen extends BorderPane {
 
         setStyle("-fx-background-color: " + BG + "; -fx-font-family: 'Segoe UI';");
         setPadding(new Insets(20));
-        setTop(createBanner());
+        setTop(new VBox(10, new BackButton(), createBanner()));
         setCenter(createBody());
         BorderPane.setMargin(getCenter(), new Insets(15, 0, 0, 0));
 

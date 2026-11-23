@@ -44,7 +44,6 @@ public class UserService {
     public UserService(FileManager fileManager) {
         this.fileManager = fileManager;
         this.users = fileManager.loadUsers();
-        // Ortak test hesabı yoksa eklenir
         if (!users.containsKey(MockData.TEST_USERNAME)) {
             users.put(MockData.TEST_USERNAME, MockData.testUser());
         }
