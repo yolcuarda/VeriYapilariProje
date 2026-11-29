@@ -33,7 +33,12 @@ import static screens.Theme.PRIMARY;
 import static screens.Theme.RED;
 import static screens.Theme.TEXT;
 
+// Ana sayfa: bugünün planı, en acil görev, hızlı erişim, genel ilerleme, son aktiviteler.
+// Veriler GEÇİCİ örnek; servisler hazır olunca StudyPlanService, TaskService ve
+// ProgressService'ten gelecek. Hazır yardımcı (Math vb.) kullanılmaz.
 public class HomeScreen extends BorderPane {
+
+    private static final double PI = 3.141592653589793;
 
     // Ekran geçişleri için dışarıdan bağlanabilen olay dinleyicileri
     private Runnable onGoToUrgentTask;
@@ -47,7 +52,6 @@ public class HomeScreen extends BorderPane {
     private Button timerButton;
 
     public HomeScreen() {
-
         setStyle("-fx-background-color: " + BG + "; -fx-font-family: 'Segoe UI';");
         setPadding(new Insets(20));
         setTop(createBanner());
@@ -63,7 +67,7 @@ public class HomeScreen extends BorderPane {
         setupButtonActions();
     }
 
-    // Dış sınıflardan (Main / Navbar) ekran yönlendirmesi bağlamak için setter metotları
+    // Dış sınıflardan (App / menü) ekran yönlendirmesi bağlamak için setter metotları
     public void setOnGoToUrgentTask(Runnable action) {
         this.onGoToUrgentTask = action;
     }
@@ -80,12 +84,13 @@ public class HomeScreen extends BorderPane {
         this.onOpenTimer = action;
     }
 
+    // Bağlanmamış butonlar hata vermez, sadece konsola yazar
     private void setupButtonActions() {
         urgentTaskButton.setOnAction(e -> {
             if (onGoToUrgentTask != null) {
                 onGoToUrgentTask.run();
             } else {
-                System.out.println("Göreve Git tıklandı -> İlgili görev ekranına yönlendiriliyor.");
+                System.out.println("Göreve Git tıklandı -> yönlendirme henüz bağlanmadı.");
             }
         });
 
@@ -93,7 +98,7 @@ public class HomeScreen extends BorderPane {
             if (onNewGoal != null) {
                 onNewGoal.run();
             } else {
-                System.out.println("Yeni Hedef tıklandı -> GoalScreen açılıyor.");
+                System.out.println("Yeni Hedef tıklandı -> yönlendirme henüz bağlanmadı.");
             }
         });
 
@@ -101,7 +106,7 @@ public class HomeScreen extends BorderPane {
             if (onAddTask != null) {
                 onAddTask.run();
             } else {
-                System.out.println("Görev Ekle tıklandı -> TaskAddScreen açılıyor.");
+                System.out.println("Görev Ekle tıklandı -> yönlendirme henüz bağlanmadı.");
             }
         });
 
@@ -109,35 +114,29 @@ public class HomeScreen extends BorderPane {
             if (onOpenTimer != null) {
                 onOpenTimer.run();
             } else {
-                System.out.println("Zamanlayıcı tıklandı -> Zamanlayıcı açılıyor.");
+                System.out.println("Zamanlayıcı tıklandı -> yönlendirme henüz bağlanmadı.");
             }
         });
     }
 
+    // ---------- İSKELET ----------
     private VBox createBanner() {
-
-        VBox banner = new VBox(
-                4,
+        VBox banner = new VBox(4,
                 label("Hedeflerine giden yol planla başla.", 24, true, TEXT),
-                label("\"Küçük adımlar, büyük sonuçlar doğurur.\"", 13, false, TEXT)
-        );
-
+                label("\"Küçük adımlar, büyük sonuçlar doğurur.\"", 13, false, TEXT));
         banner.setPadding(new Insets(18, 24, 18, 24));
         banner.setStyle("-fx-background-color: " + BANNER + "; -fx-background-radius: 14;");
-
         return banner;
     }
 
     private GridPane createBody() {
-
         GridPane body = new GridPane();
         body.setHgap(15);
 
         double[] widths = {42, 29, 29};
-
-        for (double w : widths) {
+        for (int i = 0; i < widths.length; i++) {
             ColumnConstraints c = new ColumnConstraints();
-            c.setPercentWidth(w);
+            c.setPercentWidth(widths[i]);
             body.getColumnConstraints().add(c);
         }
 
@@ -148,276 +147,180 @@ public class HomeScreen extends BorderPane {
         body.add(createPlanCard(), 0, 0);
         body.add(createMiddleColumn(), 1, 0);
         body.add(createRightColumn(), 2, 0);
-
         return body;
     }
 
-    // BUGÜNÜN PLANI
+    // GEÇİCİ örnek veri: StudyPlanService'ten gelecek
     private VBox createPlanCard() {
-
         VBox card = createCard("Bugünün Planı");
-
         card.getChildren().addAll(
                 createTaskRow("Veri Yapıları - Bağlı Liste çalışması", "09:00 - 10:30", "Yüksek", RED, true),
                 createTaskRow("Yığın ve Kuyruk örnekleri", "11:00 - 12:30", "Orta", AMBER, false),
                 createTaskRow("Kütüphane ödevi (rapor taslağı)", "14:00 - 16:00", "Orta", AMBER, false),
-                createTaskRow("Günlük değerlendirme", "16:30 - 17:00", "Düşük", GREEN, false)
-        );
-
+                createTaskRow("Günlük değerlendirme", "16:30 - 17:00", "Düşük", GREEN, false));
         return card;
     }
 
-    // ORTA SÜTUN
     private VBox createMiddleColumn() {
-
         VBox col = new VBox(15);
 
+        // GEÇİCİ örnek veri: TaskService'ten gelecek
         VBox urgent = createCard("En Acil Görev");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox top = new HBox(
-                10,
+        HBox top = new HBox(10,
                 label("Yığın ve Kuyruk örnekleri", 15, true, TEXT),
                 spacer,
-                createBadge("Orta", AMBER)
-        );
-
+                createBadge("Orta", AMBER));
         top.setAlignment(Pos.CENTER_LEFT);
 
         urgentTaskButton = createButton("Göreve Git");
         urgentTaskButton.setMaxWidth(Double.MAX_VALUE);
 
-        VBox inner = new VBox(
-                10,
-                top,
-                label("Bugün • 11:00 - 12:30", 12, false, MUTED),
-                urgentTaskButton
-        );
-
+        VBox inner = new VBox(10, top, label("Bugün • 11:00 - 12:30", 12, false, MUTED), urgentTaskButton);
         inner.setPadding(new Insets(12));
         inner.setStyle("-fx-background-color: " + INNER + "; -fx-background-radius: 10;");
-
         urgent.getChildren().add(inner);
 
         VBox quick = createCard("Hızlı Erişim");
-
         newGoalButton = createButton("Yeni Hedef");
         addTaskButton = createButton("Görev Ekle");
         timerButton = createButton("Zamanlayıcı");
-
-        quick.getChildren().add(
-                new HBox(
-                        10,
-                        newGoalButton,
-                        addTaskButton,
-                        timerButton
-                )
-        );
+        quick.getChildren().add(new HBox(10, newGoalButton, addTaskButton, timerButton));
 
         VBox.setVgrow(urgent, Priority.ALWAYS);
         VBox.setVgrow(quick, Priority.ALWAYS);
-
         col.getChildren().addAll(urgent, quick);
-
         return col;
     }
 
-    // SAĞ SÜTUN
     private VBox createRightColumn() {
-
         VBox col = new VBox(15);
 
+        // GEÇİCİ örnek veri: ProgressService'ten gelecek
         VBox progress = createCard("Genel İlerleme");
-
         progress.getChildren().addAll(
                 createRing(42),
                 createProgressItem("Veri Yapıları", 60),
                 createProgressItem("Proje Geliştirme", 30),
-                createProgressItem("Diğer", 20)
-        );
+                createProgressItem("Diğer", 20));
 
         VBox activity = createCard("Son Aktiviteler");
-
         activity.getChildren().addAll(
                 createActivity("Yığın ve Kuyruk görevi eklendi", "2 saat önce"),
                 createActivity("Hedef oluşturuldu: Veri Yapıları", "5 saat önce"),
-                createActivity("Profil güncellendi", "1 gün önce")
-        );
+                createActivity("Profil güncellendi", "1 gün önce"));
 
         VBox.setVgrow(progress, Priority.ALWAYS);
-
         col.getChildren().addAll(progress, activity);
-
         return col;
     }
 
-    // YARDIMCI METOTLAR
+    // ---------- YARDIMCI METOTLAR ----------
+    // Yüzdeyi 0-100 aralığında tutar (Math.min/max yerine)
+    private int clamp(int percent) {
+        if (percent < 0) {
+            return 0;
+        }
+        if (percent > 100) {
+            return 100;
+        }
+        return percent;
+    }
+
     private Label label(String text, int size, boolean bold, String color) {
-
         Label l = new Label(text);
-
-        l.setStyle(
-                "-fx-text-fill: " + color +
-                "; -fx-font-size: " + size + "px;" +
-                (bold ? "-fx-font-weight: bold;" : "")
-        );
-
+        l.setStyle("-fx-text-fill: " + color + "; -fx-font-size: " + size + "px;"
+                + (bold ? "-fx-font-weight: bold;" : ""));
         return l;
     }
 
     private VBox createCard(String title) {
-
         VBox card = new VBox(10);
-
         card.setPadding(new Insets(16));
         card.setStyle("-fx-background-color: " + CARD + "; -fx-background-radius: 14;");
-
         card.getChildren().add(label(title, 17, true, TEXT));
-
         return card;
     }
 
     private Button createButton(String text) {
-
         Button b = new Button(text);
         b.setCursor(Cursor.HAND);
-
-        String baseStyle =
-                "-fx-background-color: " + PRIMARY +
-                "; -fx-text-fill: white;" +
-                "-fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 16;";
-
-        b.setStyle(baseStyle);
-
+        b.setStyle("-fx-background-color: " + PRIMARY + "; -fx-text-fill: white;"
+                + "-fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 16;");
         b.setOnMouseEntered(e -> b.setOpacity(0.88));
         b.setOnMouseExited(e -> b.setOpacity(1.0));
-
         return b;
     }
 
     private Label createBadge(String text, String color) {
-
         Label b = new Label(text);
-
         b.setMinWidth(70);
         b.setAlignment(Pos.CENTER);
-
-        b.setStyle(
-                "-fx-background-color: " + color +
-                "; -fx-text-fill: white;" +
-                "-fx-font-weight: bold; -fx-font-size: 12px;" +
-                "-fx-background-radius: 6; -fx-padding: 4 8;"
-        );
-
+        b.setStyle("-fx-background-color: " + color + "; -fx-text-fill: white;"
+                + "-fx-font-weight: bold; -fx-font-size: 12px;"
+                + "-fx-background-radius: 6; -fx-padding: 4 8;");
         return b;
     }
 
-    private HBox createTaskRow(
-            String name,
-            String time,
-            String priority,
-            String color,
-            boolean done
-    ) {
-
+    private HBox createTaskRow(String name, String time, String priority, String color, boolean done) {
         CheckBox check = new CheckBox();
         check.setSelected(done);
         check.setCursor(Cursor.HAND);
 
         Label titleLabel = label(name, 13, true, done ? MUTED : TEXT);
-        VBox texts = new VBox(
-                2,
-                titleLabel,
-                label(time, 12, false, MUTED)
-        );
+        titleLabel.setWrapText(true);
+        VBox texts = new VBox(2, titleLabel, label(time, 12, false, MUTED));
 
-        // Görev işaretlendiğinde görsel durumunu güncelle
-        check.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
-            titleLabel.setStyle(
-                    "-fx-text-fill: " + (isSelected ? MUTED : TEXT) +
-                    "; -fx-font-size: 13px; -fx-font-weight: bold;"
-            );
-        });
+        // Görev işaretlenince başlık soluklaşır
+        check.selectedProperty().addListener((obs, wasSelected, isSelected) ->
+                titleLabel.setStyle("-fx-text-fill: " + (isSelected ? MUTED : TEXT)
+                        + "; -fx-font-size: 13px; -fx-font-weight: bold;"));
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox row = new HBox(
-                10,
-                check,
-                texts,
-                spacer,
-                createBadge(priority, color)
-        );
-
+        HBox row = new HBox(10, check, texts, spacer, createBadge(priority, color));
         row.setAlignment(Pos.CENTER_LEFT);
         row.setPadding(new Insets(8, 12, 8, 10));
-
-        row.setStyle(
-                "-fx-background-color: " + INNER +
-                "; -fx-background-radius: 10;"
-        );
-
+        row.setStyle("-fx-background-color: " + INNER + "; -fx-background-radius: 10;");
         return row;
     }
 
-    // İLERLEME ÇUBUĞU
+    // Yuvarlak köşeli özel ilerleme çubuğu (iz + dolgu)
     private VBox createProgressItem(String name, int percent) {
+        int safePercent = clamp(percent);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox head = new HBox(
-                label(name, 12, false, TEXT),
-                spacer,
-                label("%" + percent, 12, false, MUTED)
-        );
+        HBox head = new HBox(label(name, 12, false, TEXT), spacer, label("%" + safePercent, 12, false, MUTED));
 
         Region track = new Region();
         track.setMinHeight(10);
         track.setPrefHeight(10);
         track.setMaxHeight(10);
-
-        track.setStyle(
-                "-fx-background-color: " + INNER +
-                "; -fx-background-radius: 5;"
-        );
+        track.setStyle("-fx-background-color: " + INNER + "; -fx-background-radius: 5;");
 
         Region fill = new Region();
         fill.setMinHeight(10);
         fill.setPrefHeight(10);
         fill.setMaxHeight(10);
-
-        fill.setStyle(
-                "-fx-background-color: " + GREEN +
-                "; -fx-background-radius: 5;"
-        );
-
-        fill.maxWidthProperty().bind(
-                track.widthProperty().multiply(percent / 100.0)
-        );
+        fill.setStyle("-fx-background-color: " + GREEN + "; -fx-background-radius: 5;");
+        fill.maxWidthProperty().bind(track.widthProperty().multiply(safePercent / 100.0));
 
         StackPane bar = new StackPane(track, fill);
         StackPane.setAlignment(fill, Pos.CENTER_LEFT);
-
         return new VBox(4, head, bar);
     }
 
     private VBox createActivity(String text, String time) {
-
-        return new VBox(
-                2,
-                label(text, 12, false, TEXT),
-                label(time, 11, false, MUTED)
-        );
+        return new VBox(2, label(text, 12, false, TEXT), label(time, 11, false, MUTED));
     }
 
-    // DÜZELTİLMİŞ İLERLEME HALKASI
+    // Yuvarlak ilerleme halkası: kesikli çizgi uzunluğu = çevre x yüzde
     private StackPane createRing(int percent) {
-
-        int safePercent = Math.max(0, Math.min(percent, 100));
+        int safePercent = clamp(percent);
 
         double radius = 45;
         double strokeWidth = 10;
@@ -433,46 +336,25 @@ public class HomeScreen extends BorderPane {
         progress.setStrokeWidth(strokeWidth);
         progress.setStrokeLineCap(StrokeLineCap.ROUND);
 
-        double circumference = 2 * Math.PI * radius;
+        double circumference = 2 * PI * radius;
         double progressLength = circumference * safePercent / 100.0;
-
-        progress.getStrokeDashArray().addAll(
-                progressLength,
-                circumference - progressLength
-        );
-
+        progress.getStrokeDashArray().addAll(progressLength, circumference - progressLength);
         progress.setRotate(-90);
 
-        VBox texts = new VBox(
-                label("%" + safePercent, 20, true, TEXT),
-                label("Tamamlandı", 11, false, MUTED)
-        );
-
+        VBox texts = new VBox(label("%" + safePercent, 20, true, TEXT), label("Tamamlandı", 11, false, MUTED));
         texts.setAlignment(Pos.CENTER);
 
-        StackPane ring = new StackPane(
-                track,
-                progress,
-                texts
-        );
-
+        StackPane ring = new StackPane(track, progress, texts);
         ring.setPadding(new Insets(4));
-
         return ring;
     }
 
-    // ÖNİZLEME
+    // GEÇİCİ: ekranı tek başına denemek için. Main hazır olunca sileceğiz.
     public static class Preview extends Application {
-
         @Override
         public void start(Stage stage) {
-
             stage.setTitle("HomeScreen deneme");
-
-            stage.setScene(
-                    new Scene(new HomeScreen(), 1000, 650)
-            );
-
+            stage.setScene(new Scene(new HomeScreen(), 1000, 650));
             stage.show();
         }
     }
