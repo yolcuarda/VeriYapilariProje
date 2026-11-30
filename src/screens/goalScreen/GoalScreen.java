@@ -2,6 +2,7 @@ package screens.goalScreen;
 
 import javafx.application.Application;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -15,20 +16,24 @@ import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import screens.AppHeader;
 import screens.BackButton;
+import screens.Sidebar;
 import static screens.Theme.AMBER;
 import static screens.Theme.BANNER;
 import static screens.Theme.BG;
-import static screens.Theme.CARD;
 import static screens.Theme.GREEN;
 import static screens.Theme.INNER;
 import static screens.Theme.MUTED;
 import static screens.Theme.PRIMARY;
 import static screens.Theme.RED;
 import static screens.Theme.TEXT;
+import screens.Ui;
+import static screens.Ui.label;
 
 // Hedef listesi ve seçili hedefin görev tablosu.
 // Hazır koleksiyon (ArrayList, ObservableList...) kullanılmaz: veri düz dizilerde tutulur,
@@ -76,16 +81,28 @@ public class GoalScreen extends BorderPane {
     private final VBox goalListBox = new VBox(6);
     private final GridPane taskGrid = new GridPane();
     private final Label tasksTitle = label("Görevler", 17, true, TEXT);
+    private final Label tasksSubtitle = label("", 12, false, MUTED);
 
     private GoalListener onGoalAdded;
     private GoalListener onGoalDeleted;
+    private Runnable onAddGoalRequested;
 
     public GoalScreen() {
         setStyle("-fx-background-color: " + BG + "; -fx-font-family: 'Segoe UI';");
-        setPadding(new Insets(20));
-        setTop(new VBox(10, new BackButton(), createBanner()));
-        setCenter(createBody());
-        BorderPane.setMargin(getCenter(), new Insets(15, 0, 0, 0));
+        setLeft(new Sidebar("goals"));
+
+        GridPane body = createBody();
+        HBox backRow = new HBox(new BackButton());
+        backRow.setAlignment(Pos.CENTER_LEFT);
+        VBox main = new VBox(16, new AppHeader(), backRow, createBanner(), body);
+        VBox.setVgrow(body, Priority.ALWAYS);
+        main.setPadding(new Insets(18, 22, 22, 22));
+
+        ScrollPane scroll = new ScrollPane(main);
+        scroll.setFitToWidth(true);
+        scroll.setFitToHeight(true);
+        scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
+        setCenter(scroll);
 
         if (goals.length > 0) {
             selectedIndex = 0;
@@ -102,19 +119,39 @@ public class GoalScreen extends BorderPane {
         this.onGoalDeleted = listener;
     }
 
+    // "Hedef Ekle"ye basınca açılacak form ekranını Navigator bağlar
+    public void setOnAddGoalRequested(Runnable action) {
+        this.onAddGoalRequested = action;
+    }
+
+    // Yeni hedef formundan dönünce hedefi listeye ekler. Boş veya aynı isimliyse eklemez.
+    public boolean addGoal(String name) {
+        String clean = name == null ? "" : name.trim();
+        if (clean.isEmpty() || goalExists(clean)) {
+            return false;
+        }
+        goals = appendGoal(goals, clean);
+        tasks = appendTaskList(tasks, new String[0][]);
+        selectGoal(goals.length - 1);
+        if (onGoalAdded != null) {
+            onGoalAdded.onGoal(clean);
+        }
+        return true;
+    }
+
     // ---------- İSKELET ----------
     private VBox createBanner() {
-        VBox banner = new VBox(4,
-                label("Hedeflerin.", 24, true, TEXT),
-                label("\"Büyük hedefler küçük görevlerle biter.\"", 13, false, TEXT));
-        banner.setPadding(new Insets(18, 24, 18, 24));
-        banner.setStyle("-fx-background-color: " + BANNER + "; -fx-background-radius: 14;");
+        VBox banner = new VBox(5,
+                label("Hedeflerin.", 26, true, TEXT),
+                label("\"Büyük hedefler küçük görevlerle biter.\"", 13, false, "#FFE9D6"));
+        banner.setPadding(new Insets(20, 26, 20, 26));
+        banner.setStyle("-fx-background-color: " + BANNER + "; -fx-background-radius: 18;");
         return banner;
     }
 
     private GridPane createBody() {
         GridPane body = new GridPane();
-        body.setHgap(15);
+        body.setHgap(16);
         ColumnConstraints left = new ColumnConstraints();
         left.setPercentWidth(33);
         ColumnConstraints right = new ColumnConstraints();
@@ -130,19 +167,26 @@ public class GoalScreen extends BorderPane {
     }
 
     private VBox createLeftCard() {
-        VBox card = createCard();
-        card.getChildren().add(label("Hedeflerim", 17, true, TEXT));
+        VBox card = Ui.card("Hedeflerim");
 
         goalListBox.setPadding(new Insets(8));
         ScrollPane scroll = new ScrollPane(goalListBox);
         scroll.setFitToWidth(true);
         scroll.setStyle("-fx-background: " + INNER + "; -fx-background-color: " + INNER
-                + "; -fx-background-radius: 10;");
+                + "; -fx-background-radius: 12;");
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
-        Button add = createButton("Hedef Ekle", PRIMARY);
-        Button delete = createButton("Hedef Sil", "#F97316");
-        add.setOnAction(e -> handleAddGoal());
+        Button add = Ui.button("+ Hedef Ekle", PRIMARY);
+        Button delete = Ui.button("Hedef Sil", "#F97316");
+        add.setMaxWidth(Double.MAX_VALUE);
+        delete.setMaxWidth(Double.MAX_VALUE);
+        add.setOnAction(e -> {
+            if (onAddGoalRequested != null) {
+                onAddGoalRequested.run();
+            } else {
+                handleAddGoal();
+            }
+        });
         delete.setOnAction(e -> handleDeleteGoal());
         HBox.setHgrow(add, Priority.ALWAYS);
         HBox.setHgrow(delete, Priority.ALWAYS);
@@ -152,8 +196,8 @@ public class GoalScreen extends BorderPane {
     }
 
     private VBox createRightCard() {
-        VBox card = createCard();
-        card.getChildren().add(tasksTitle);
+        VBox card = Ui.card(null);
+        card.getChildren().add(new VBox(2, tasksTitle, tasksSubtitle));
 
         taskGrid.setHgap(2);
         taskGrid.setVgap(2);
@@ -166,7 +210,7 @@ public class GoalScreen extends BorderPane {
         ScrollPane scroll = new ScrollPane(taskGrid);
         scroll.setFitToWidth(true);
         scroll.setStyle("-fx-background: " + INNER + "; -fx-background-color: " + INNER
-                + "; -fx-background-radius: 10;");
+                + "; -fx-background-radius: 12;");
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
         card.getChildren().add(scroll);
@@ -174,7 +218,6 @@ public class GoalScreen extends BorderPane {
     }
 
     // ---------- ÇİZİM ----------
-    // Sol taraftaki hedef listesini baştan çizer
     private void renderGoals() {
         goalListBox.getChildren().clear();
         if (goals.length == 0) {
@@ -193,9 +236,16 @@ public class GoalScreen extends BorderPane {
         row.setWrapText(true);
         row.setMaxWidth(Double.MAX_VALUE);
         row.setCursor(Cursor.HAND);
-        row.setStyle("-fx-background-color: " + (selected ? PRIMARY : "transparent") + ";"
-                + "-fx-text-fill: white; -fx-font-size: 14px;"
-                + "-fx-background-radius: 8; -fx-padding: 10;");
+
+        String base = "-fx-text-fill: white; -fx-font-size: 14px;"
+                + "-fx-background-radius: 10; -fx-padding: 11 12;";
+        if (selected) {
+            row.setStyle("-fx-background-color: " + PRIMARY + "; -fx-font-weight: bold;" + base);
+        } else {
+            Ui.hover(row,
+                    "-fx-background-color: transparent;" + base,
+                    "-fx-background-color: rgba(255,255,255,0.12);" + base);
+        }
         row.setOnMouseClicked(e -> selectGoal(rowIndex));
         return row;
     }
@@ -206,24 +256,25 @@ public class GoalScreen extends BorderPane {
         renderTasks();
     }
 
-    // Sağ taraftaki görev tablosunu baştan çizer
     private void renderTasks() {
         taskGrid.getChildren().clear();
         if (selectedIndex < 0 || selectedIndex >= goals.length) {
             tasksTitle.setText("Görevler");
+            tasksSubtitle.setText("");
             Label empty = label("Bir hedef seç.", 13, false, MUTED);
             empty.setPadding(new Insets(10));
             taskGrid.add(empty, 0, 0, COLUMNS.length, 1);
             return;
         }
 
-        tasksTitle.setText("Görevler: " + goals[selectedIndex]);
+        String[][] list = tasks[selectedIndex];
+        tasksTitle.setText(goals[selectedIndex]);
+        tasksSubtitle.setText(list.length + " görev");
 
         for (int c = 0; c < COLUMNS.length; c++) {
-            taskGrid.add(createCell(COLUMNS[c], HEADER, MUTED, true), c, 0);
+            taskGrid.add(createHeaderCell(COLUMNS[c]), c, 0);
         }
 
-        String[][] list = tasks[selectedIndex];
         if (list.length == 0) {
             Label empty = label("Bu hedefte görev yok.", 13, false, MUTED);
             empty.setPadding(new Insets(10));
@@ -233,26 +284,43 @@ public class GoalScreen extends BorderPane {
 
         for (int r = 0; r < list.length; r++) {
             for (int c = 0; c < COLUMNS.length; c++) {
-                String textColor = "white";
-                boolean bold = false;
-                if (c == 1) {
-                    textColor = priorityColor(list[r][c]);
-                    bold = true;
-                }
-                taskGrid.add(createCell(list[r][c], INNER, textColor, bold), c, r + 1);
+                taskGrid.add(createCell(list[r][c], c), c, r + 1);
             }
         }
     }
 
-    private Label createCell(String text, String background, String textColor, boolean bold) {
-        Label cell = new Label(text);
+    private Label createHeaderCell(String text) {
+        Label header = new Label(text);
+        header.setMaxWidth(Double.MAX_VALUE);
+        header.setStyle("-fx-background-color: " + HEADER + "; -fx-text-fill: " + MUTED + ";"
+                + "-fx-font-size: 12px; -fx-font-weight: bold; -fx-padding: 10 9;");
+        return header;
+    }
+
+    // Öncelik sütunu rozet, durum sütunu renkli noktalı yazı, diğerleri düz yazı
+    private Region createCell(String text, int column) {
+        if (column == 1) {
+            HBox box = new HBox(Ui.badge(text, priorityColor(text)));
+            box.setAlignment(Pos.CENTER_LEFT);
+            box.setPadding(new Insets(7, 9, 7, 9));
+            box.setMaxWidth(Double.MAX_VALUE);
+            box.setMaxHeight(Double.MAX_VALUE);
+            box.setStyle("-fx-background-color: " + INNER + ";");
+            return box;
+        }
+
+        String shown = text;
+        String color = "white";
+        if (column == 4) {
+            shown = "● " + text;
+            color = statusColor(text);
+        }
+        Label cell = new Label(shown);
         cell.setWrapText(true);
         cell.setMaxWidth(Double.MAX_VALUE);
         cell.setMaxHeight(Double.MAX_VALUE);
-        cell.setStyle("-fx-background-color: " + background + ";"
-                + "-fx-text-fill: " + textColor + ";"
-                + "-fx-font-size: 13px; -fx-padding: 9;"
-                + (bold ? "-fx-font-weight: bold;" : ""));
+        cell.setStyle("-fx-background-color: " + INNER + "; -fx-text-fill: " + color + ";"
+                + "-fx-font-size: 13px; -fx-padding: 9;");
         return cell;
     }
 
@@ -264,6 +332,16 @@ public class GoalScreen extends BorderPane {
             return AMBER;
         }
         return GREEN;
+    }
+
+    private String statusColor(String status) {
+        if ("Tamamlandı".equals(status)) {
+            return GREEN;
+        }
+        if ("Devam Ediyor".equals(status)) {
+            return AMBER;
+        }
+        return MUTED;
     }
 
     // ---------- HEDEF EKLE / SİL ----------
@@ -394,38 +472,12 @@ public class GoalScreen extends BorderPane {
         return result;
     }
 
-    // ---------- YARDIMCI METOTLAR ----------
-    private Label label(String text, int size, boolean bold, String color) {
-        Label l = new Label(text);
-        l.setStyle("-fx-text-fill: " + color + "; -fx-font-size: " + size + "px;"
-                + (bold ? "-fx-font-weight: bold;" : ""));
-        return l;
-    }
-
-    private VBox createCard() {
-        VBox card = new VBox(10);
-        card.setPadding(new Insets(16));
-        card.setStyle("-fx-background-color: " + CARD + "; -fx-background-radius: 14;");
-        return card;
-    }
-
-    private Button createButton(String text, String color) {
-        Button b = new Button(text);
-        b.setMaxWidth(Double.MAX_VALUE);
-        b.setCursor(Cursor.HAND);
-        b.setStyle("-fx-background-color: " + color + "; -fx-text-fill: white;"
-                + "-fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 16;");
-        b.setOnMouseEntered(e -> b.setOpacity(0.88));
-        b.setOnMouseExited(e -> b.setOpacity(1.0));
-        return b;
-    }
-
     // GEÇİCİ: ekranı tek başına denemek için. Main hazır olunca sileceğiz.
     public static class Preview extends Application {
         @Override
         public void start(Stage stage) {
             stage.setTitle("GoalScreen deneme");
-            stage.setScene(new Scene(new GoalScreen(), 1000, 650));
+            stage.setScene(new Scene(new GoalScreen(), 1150, 720));
             stage.show();
         }
     }
