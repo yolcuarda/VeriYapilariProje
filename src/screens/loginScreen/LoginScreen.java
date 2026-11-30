@@ -1,8 +1,8 @@
 package screens.loginScreen;
 
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -10,6 +10,9 @@ import screens.Navigator;
 import screens.Theme;
 import services.UserService;
 import utils.Validator;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
 
 public class LoginScreen {
     @FXML private  Parent root;
@@ -30,12 +33,12 @@ public class LoginScreen {
         if (!Validator.isNotBlank(username) || !Validator.isNotBlank(password)){
             messageLabel.setText("Kullanıcı adı ve şifre boş olamaz. ");
         } else if (UserService.getInstance().login(username, password) == null) {
-            // Giriş başarısız
+
             messageLabel.setText("Kullanıcı adı veya şifre hatalı. ");
             passwordField.clear();
         }
         else {
-            // Giriş başarılı, ana ekrana geç
+
             messageLabel.setText("");
             Navigator.goHome(root.getScene());
         }
@@ -43,10 +46,11 @@ public class LoginScreen {
 
     @FXML
     private void onRegister() {
-        // TODO (bağlantı): Kayıt ekranı eklenince ona geç. Şimdilik bilgi veriyoruz.
-        Alert info = new Alert(Alert.AlertType.INFORMATION, "Kayıt ekranı henüz eklenmedi.");
-        info.setTitle("Kayıt ol");
-        info.setHeaderText(null);
-        info.show();
+
+        try {
+            root.getScene().setRoot(FXMLLoader.load(getClass().getResource("/screens/registerScreen/RegisterScreen.fxml")));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }

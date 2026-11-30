@@ -2,10 +2,12 @@ package screens.profileScreen;
 
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
+import models.User;
+import screens.Sidebar;
 import screens.Theme;
 import services.UserService;
 import utils.Validator;
@@ -14,7 +16,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 
 public class ProfileScreen {
-    @FXML private Parent root;
+    @FXML private BorderPane root;
     @FXML private Label avatarLabel;
     @FXML private TextField nameField;
     @FXML private TextField emailField;
@@ -29,11 +31,22 @@ public class ProfileScreen {
     @FXML
     private  void initialize(){
         Theme.apply(root);
+
+        root.setStyle(root.getStyle() + " -fx-padding: 0;");
+        root.setLeft(new Sidebar("profile"));
+
         setProgress(dsBar, dsPercent,60);
         setProgress(projectBar,projectPercent,30);
         setProgress(otherBar,otherPercent,20);
         nameField.textProperty().addListener((obs, old, name) -> avatarLabel.setText(initials(name)));
 
+
+        User user = UserService.getInstance().getCurrentUser();
+        if (user != null) {
+            nameField.setText(user.getFullName());
+            emailField.setText(user.getEmail());
+            departmentField.setText(user.getDepartment());
+        }
     }
     @FXML
     private void onSave(){
