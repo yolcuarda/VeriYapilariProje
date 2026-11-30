@@ -1,11 +1,18 @@
 package screens.taskAddScreen;
 
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.layout.BorderPane;
+import screens.Navigator;
+import screens.Sidebar;
 import screens.Theme;
 import utils.Validator;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -16,7 +23,7 @@ public class TaskAddScreen {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
-    @FXML private Parent root;
+    @FXML private BorderPane root;
     @FXML private TextField titleField;
     @FXML private TextArea descriptionArea;
     @FXML private DatePicker datePicker;
@@ -25,6 +32,12 @@ public class TaskAddScreen {
     @FXML private ComboBox<String> categoryBox;
     @FXML private ToggleGroup priorityGroup;
     @FXML private Label messageLabel;
+    @FXML private Label headerLabel;
+    @FXML private Button saveButton;
+    @FXML private Button deleteButton;
+
+
+    private boolean editing = false;
 
     @FXML private Label previewTitle;
     @FXML private Label previewTime;
@@ -34,6 +47,9 @@ public class TaskAddScreen {
     @FXML
     private void initialize() {
         Theme.apply(root);
+
+        root.setStyle(root.getStyle() + " -fx-padding: 0;");
+        root.setLeft(new Sidebar("taskAdd"));
         categoryBox.getItems().setAll("Veri Yapıları", "Proje Geliştirme", "Diğer");
         categoryBox.getSelectionModel().selectFirst();
         datePicker.setValue(LocalDate.now());
@@ -74,7 +90,54 @@ public class TaskAddScreen {
             return;
         }
 
-        showMessage("Görev eklendi: " + titleField.getText().trim(), true);
+        // TODO (bağlantı): editing ise TaskService ile güncelle, değilse TaskService'e ekle.
+        showMessage((editing ? "Görev güncellendi: " : "Görev eklendi: ") + titleField.getText().trim(), true);
+    }
+
+
+
+    public static TaskAddScreen open(Scene scene) {
+        FXMLLoader loader = new FXMLLoader(TaskAddScreen.class.getResource("/screens/taskAddScreen/TaskAddScreen.fxml"));
+        try {
+            scene.setRoot(loader.load());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return loader.getController();
+    }
+
+
+
+    public void editTask(String title, String description, LocalDate date,
+                         String start, String end, String category, String priority) {
+        titleField.setText(title);
+        descriptionArea.setText(description);
+        datePicker.setValue(date);
+        startField.setText(start);
+        endField.setText(end);
+        categoryBox.setValue(category);
+        for (Toggle t : priorityGroup.getToggles()) {
+            if (((ToggleButton) t).getText().equals(priority)) t.setSelected(true);
+        }
+
+        editing = true;
+        headerLabel.setText("Görevi düzenle.");
+        saveButton.setText("Değişiklikleri Kaydet");
+        deleteButton.setVisible(true);
+        deleteButton.setManaged(true);
+    }
+
+    @FXML
+    private void onDelete() {
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "\"" + titleField.getText().trim() + "\" görevi silinsin mi?");
+        confirm.setTitle("Görevi sil");
+        confirm.setHeaderText(null);
+        if (confirm.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+
+            Navigator.goHome(root.getScene());
+        }
     }
 
     @FXML
