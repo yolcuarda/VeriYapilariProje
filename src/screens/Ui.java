@@ -51,6 +51,22 @@ public final class Ui {
         return card;
     }
 
+    // Öncelik rengi tek yerde durur ki aynı öncelik her ekranda aynı renkte görünsün
+    public static String priorityColor(String priority) {
+        if ("Acil".equals(priority) || "Yüksek".equals(priority)) {
+            return Theme.RED;
+        }
+        return "Orta".equals(priority) ? Theme.AMBER : Theme.GREEN;
+    }
+
+    // 90 -> "1 sa 30 dk"
+    public static String duration(int minutes) {
+        if (minutes < 60) {
+            return minutes + " dk";
+        }
+        return minutes / 60 + " sa" + (minutes % 60 == 0 ? "" : " " + minutes % 60 + " dk");
+    }
+
     public static Label badge(String text, String color) {
         Label b = new Label(text);
         b.setMinWidth(70);

@@ -1,10 +1,8 @@
 package screens.goalAddScreen;
 
-import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -17,13 +15,12 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
+import models.Goal;
 import screens.AppHeader;
+import screens.InputFormat;
 import screens.Sidebar;
-import static screens.Theme.AMBER;
 import static screens.Theme.BANNER;
 import static screens.Theme.BG;
-import static screens.Theme.GREEN;
 import static screens.Theme.INNER;
 import static screens.Theme.MUTED;
 import static screens.Theme.PRIMARY;
@@ -31,26 +28,24 @@ import static screens.Theme.RED;
 import static screens.Theme.TEXT;
 import screens.Ui;
 import static screens.Ui.label;
+import services.GoalService;
+import utils.DateUtils;
+import utils.InputMask;
 import utils.Validator;
 
-// Yeni hedef formu (Görev Ekle ekranı gibi: solda form, sağda canlı önizleme).
+// Hedef ekleme ve düzenleme formu (Görev Ekle ekranı gibi: solda form, sağda canlı önizleme).
 // Çıkış için üstte "Çıkış" butonu vardır, pencere çarpısına gerek yoktur.
-// Kaydetme mantığı GoalService'e ait olacak; ekran sadece alanları kontrol edip dinleyiciye verir.
+// Ekran sadece alanları kontrol eder, kaydetme işi GoalService'e aittir.
 public class GoalAddScreen extends BorderPane {
-
-    public interface GoalSaveListener {
-        void onSave(String name, String description, String startDate, String endDate,
-                    int hours, String priority);
-    }
 
     private static final int MAX_NAME_LENGTH = 60;
     private static final int MAX_HOURS = 1000;
-    private static final String[] PRIORITIES = {"Düşük", "Orta", "Yüksek"};
+    private static final String[] PRIORITIES = {"Düşük", "Orta", "Yüksek", "Acil"};
 
     private final TextField nameField = field("Örn: Finale kadar 40 saat Veri Yapıları çalışmak");
     private final TextArea descriptionArea = new TextArea();
-    private final TextField startField = field("gg.aa.yyyy");
-    private final TextField endField = field("gg.aa.yyyy");
+    private final TextField startField = field("gg.aa.yy");
+    private final TextField endField = field("gg.aa.yy");
     private final TextField hoursField = field("Örn: 40");
 
     private final Button[] priorityButtons = new Button[PRIORITIES.length];
@@ -64,13 +59,21 @@ public class GoalAddScreen extends BorderPane {
     private final Label previewHours = label("Hedef süre: -", 12, false, MUTED);
     private final HBox previewBadgeBox = new HBox();
 
+    private final Label headerLabel = label("Yeni bir hedef ekle.", 26, true, TEXT);
+    private final Button saveButton = Ui.button("Hedefi Kaydet", PRIMARY);
+
+    // null ise yeni hedef ekleniyor, doluysa o hedef düzenleniyor
+    private Goal editedGoal;
+
     private Runnable onExit;
-    private GoalSaveListener onSave;
+    private Runnable onSaved;
 
     public GoalAddScreen() {
         setStyle("-fx-background-color: " + BG + "; -fx-font-family: 'Segoe UI';");
         setLeft(new Sidebar("goals"));
 
+        InputFormat.date(startField);
+        InputFormat.date(endField);
         descriptionArea.setPromptText("Hedefin hakkında kısa bir açıklama (isteğe bağlı)");
         descriptionArea.setPrefRowCount(3);
         descriptionArea.setWrapText(true);
@@ -97,8 +100,23 @@ public class GoalAddScreen extends BorderPane {
         this.onExit = action;
     }
 
-    public void setOnSave(GoalSaveListener listener) {
-        this.onSave = listener;
+    public void setOnSaved(Runnable action) {
+        this.onSaved = action;
+    }
+
+    // Ekleme ve düzenleme aynı formu kullanır, sadece alanlar dolu gelir
+    public void editGoal(Goal goal) {
+        editedGoal = goal;
+        nameField.setText(goal.getTitle());
+        descriptionArea.setText(goal.getDescription());
+        startField.setText(DateUtils.format(goal.getStartDate()));
+        endField.setText(DateUtils.format(goal.getEndDate()));
+        hoursField.setText("" + goal.getTargetMinutes() / 60);
+        selectedPriority = goal.getPriority().getLabel();
+        headerLabel.setText("Hedefi düzenle.");
+        saveButton.setText("Değişiklikleri Kaydet");
+        updatePriorityButtons();
+        refreshPreview();
     }
 
     // ---------- İSKELET ----------
@@ -112,7 +130,7 @@ public class GoalAddScreen extends BorderPane {
 
     private VBox createBanner() {
         VBox banner = new VBox(5,
-                label("Yeni bir hedef ekle.", 26, true, TEXT),
+                headerLabel,
                 label("\"Hedefi olmayan gemiye hiçbir rüzgâr yardım edemez.\"", 13, false, "#FFE9D6"));
         banner.setPadding(new Insets(20, 26, 20, 26));
         banner.setStyle("-fx-background-color: " + BANNER + "; -fx-background-radius: 18;");
@@ -159,11 +177,10 @@ public class GoalAddScreen extends BorderPane {
             priorityRow.getChildren().add(b);
         }
 
-        Button save = Ui.button("Hedefi Kaydet", PRIMARY);
-        save.setOnAction(e -> save());
+        saveButton.setOnAction(e -> save());
         Button clear = Ui.button("Temizle", "rgba(255,255,255,0.18)");
         clear.setOnAction(e -> clearForm());
-        HBox actions = new HBox(10, save, clear);
+        HBox actions = new HBox(10, saveButton, clear);
 
         card.getChildren().addAll(
                 group("Hedef Adı", nameField),
@@ -206,8 +223,8 @@ public class GoalAddScreen extends BorderPane {
     private void save() {
         String name = nameField.getText() == null ? "" : nameField.getText().trim();
         String description = descriptionArea.getText() == null ? "" : descriptionArea.getText().trim();
-        String start = startField.getText() == null ? "" : startField.getText().trim();
-        String end = endField.getText() == null ? "" : endField.getText().trim();
+        String start = InputMask.completeYear(startField.getText() == null ? "" : startField.getText().trim());
+        String end = InputMask.completeYear(endField.getText() == null ? "" : endField.getText().trim());
 
         if (!Validator.isNotBlank(name)) {
             showError("Hedef adı boş olamaz.");
@@ -225,7 +242,7 @@ public class GoalAddScreen extends BorderPane {
         int startValue = parseDate(start);
         int endValue = parseDate(end);
         if (startValue < 0 || endValue < 0) {
-            showError("Tarihler gg.aa.yyyy biçiminde olmalı (örn: 20.11.2026).");
+            showError("Geçerli bir tarih gir: gg.aa.yy (örn: 20.11.26).");
             return;
         }
         if (endValue < startValue) {
@@ -239,10 +256,20 @@ public class GoalAddScreen extends BorderPane {
             return;
         }
 
-        if (onSave != null) {
-            onSave.onSave(name, description, start, end, hours, selectedPriority);
-        } else {
-            showSuccess("Hedef kontrolden geçti (kaydetme servisi henüz bağlı değil).");
+        // javafx'in Priority sınıfıyla adı çakıştığı için modelin tam adı yazılır
+        models.Priority priority = models.Priority.fromLabel(selectedPriority);
+        GoalService service = GoalService.getInstance();
+        GoalService.Result result = editedGoal == null
+                ? service.addGoal(name, description, DateUtils.parse(start), DateUtils.parse(end),
+                        hours * 60, priority)
+                : service.updateGoal(editedGoal, name, description, DateUtils.parse(start), DateUtils.parse(end),
+                        hours * 60, priority);
+        if (result != GoalService.Result.SUCCESS) {
+            showError(result.getMessage());
+            return;
+        }
+        if (onSaved != null) {
+            onSaved.run();
         }
     }
 
@@ -263,11 +290,6 @@ public class GoalAddScreen extends BorderPane {
         messageLabel.setText(text);
     }
 
-    private void showSuccess(String text) {
-        messageLabel.setStyle("-fx-text-fill: " + GREEN + "; -fx-font-size: 12px; -fx-font-weight: bold;");
-        messageLabel.setText(text);
-    }
-
     // ---------- ÖNİZLEME ----------
     private void refreshPreview() {
         String name = nameField.getText();
@@ -283,26 +305,16 @@ public class GoalAddScreen extends BorderPane {
         String hours = hoursField.getText() == null ? "" : hoursField.getText().trim();
         previewHours.setText("Hedef süre: " + (hours.isEmpty() ? "-" : hours + " saat"));
 
-        previewBadgeBox.getChildren().setAll(Ui.badge(selectedPriority, priorityColor(selectedPriority)));
+        previewBadgeBox.getChildren().setAll(Ui.badge(selectedPriority, Ui.priorityColor(selectedPriority)));
     }
 
     private void updatePriorityButtons() {
         for (int i = 0; i < PRIORITIES.length; i++) {
             boolean selected = PRIORITIES[i].equals(selectedPriority);
-            String color = selected ? priorityColor(PRIORITIES[i]) : "rgba(255,255,255,0.14)";
+            String color = selected ? Ui.priorityColor(PRIORITIES[i]) : "rgba(255,255,255,0.14)";
             priorityButtons[i].setStyle("-fx-background-color: " + color + "; -fx-text-fill: white;"
                     + " -fx-font-weight: bold; -fx-background-radius: 999; -fx-padding: 8 20;");
         }
-    }
-
-    private String priorityColor(String priority) {
-        if ("Yüksek".equals(priority)) {
-            return RED;
-        }
-        if ("Orta".equals(priority)) {
-            return AMBER;
-        }
-        return GREEN;
     }
 
     // ---------- TARİH / SAYI KONTROLÜ (hazır yardımcı kullanmadan) ----------
@@ -371,15 +383,5 @@ public class GoalAddScreen extends BorderPane {
 
     private VBox group(String title, javafx.scene.Node input) {
         return new VBox(6, label(title, 12, true, MUTED), input);
-    }
-
-    // GEÇİCİ: ekranı tek başına denemek için. Main hazır olunca sileceğiz.
-    public static class Preview extends Application {
-        @Override
-        public void start(Stage stage) {
-            stage.setTitle("GoalAddScreen deneme");
-            stage.setScene(new Scene(new GoalAddScreen(), 1150, 720));
-            stage.show();
-        }
     }
 }

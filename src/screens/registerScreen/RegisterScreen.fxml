@@ -40,13 +40,15 @@
             <HBox spacing="12">
                 <VBox spacing="4" HBox.hgrow="ALWAYS">
                     <Label text="Şifre" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
-                    <PasswordField fx:id="passwordField" promptText="En az 6 karakter" style="-fx-font-size: 14px;" />
+                    <PasswordField fx:id="passwordField" promptText="Şifren" style="-fx-font-size: 14px;" />
                 </VBox>
                 <VBox spacing="4" HBox.hgrow="ALWAYS">
                     <Label text="Şifre tekrar" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                     <PasswordField fx:id="passwordAgainField" promptText="Şifreni tekrar yaz" style="-fx-font-size: 14px;" />
                 </VBox>
             </HBox>
+
+            <Label text="En az 6 karakter; büyük harf, küçük harf ve özel karakter (örn. ! ? *) içermeli." style="-fx-font-size: 11px; -fx-text-fill: -muted;" />
 
             <Label fx:id="messageLabel" style="-fx-font-size: 12px; -fx-text-fill: -red;" />
             <Button defaultButton="true" maxWidth="Infinity" onAction="#onRegister" text="Kayıt Ol"

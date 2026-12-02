@@ -1,0 +1,165 @@
+package services;
+
+import datastructures.MyBinarySearchTree;
+import datastructures.MyHashMap;
+import datastructures.MyLinkedList;
+import models.Goal;
+import models.StudySession;
+import models.Task;
+import models.TaskStatus;
+import utils.Validator;
+
+import java.time.LocalDate;
+
+// Yüzde ve toplamlar saklanmaz, her seferinde hesaplanır; böylece görevlerle hep uyumlu kalır
+public class ProgressService {
+
+    private static ProgressService instance;
+
+    private final GoalService goalService;
+
+    public ProgressService(GoalService goalService) {
+        this.goalService = goalService;
+    }
+
+    public static ProgressService getInstance() {
+        if (instance == null) {
+            instance = new ProgressService(GoalService.getInstance());
+        }
+        return instance;
+    }
+
+    // Çalışma süresini bugünün tarihiyle kaydeder, başarılıysa true döndürür
+    public boolean addSession(Task task, int minutes, String note) {
+        if (!Validator.isPositive(minutes) || Validator.containsSeparator(note) || !isMine(task)) {
+            return false;
+        }
+        StudySession session = new StudySession(task, LocalDate.now(), minutes, GoalService.text(note));
+        task.getSessions().add(session);
+        if (!goalService.save()) {
+            task.getSessions().remove(session);
+            return false;
+        }
+        return true;
+    }
+
+    // Hedefin biten görev yüzdesi (0-100), görevi yoksa 0
+    public int getCompletionPercent(Goal goal) {
+        return percent(countCompleted(goal), goal.getTasks().size());
+    }
+
+    // Hedeflerin ortalaması değil, tüm görevlerin yüzdesi: tek görevli hedef sonucu çarpıtmaz
+    public int getOverallPercent() {
+        int total = 0;
+        for (Goal goal : goalService.listGoals()) {
+            total += goal.getTasks().size();
+        }
+        return percent(getCompletedTaskCount(), total);
+    }
+
+    public int getCompletedTaskCount() {
+        int completed = 0;
+        for (Goal goal : goalService.listGoals()) {
+            completed += countCompleted(goal);
+        }
+        return completed;
+    }
+
+    // Hedef süreyle (targetMinutes) kıyaslanabilsin diye o hedefe çalışılan dakika
+    public int getStudiedMinutes(Goal goal) {
+        int minutes = 0;
+        for (Task task : goal.getTasks()) {
+            for (StudySession session : task.getSessions()) {
+                minutes += session.getMinutes();
+            }
+        }
+        return minutes;
+    }
+
+    public int getTotalMinutes() {
+        int minutes = 0;
+        for (Goal goal : goalService.listGoals()) {
+            minutes += getStudiedMinutes(goal);
+        }
+        return minutes;
+    }
+
+    public MyLinkedList<Task> getOverdueTasks() {
+        MyLinkedList<Task> overdue = new MyLinkedList<>();
+        for (Goal goal : goalService.listGoals()) {
+            for (Task task : goal.getTasks()) {
+                if (task.getStatus() == TaskStatus.GECIKTI) {
+                    overdue.add(task);
+                }
+            }
+        }
+        return overdue;
+    }
+
+    // En yeni çalışma kayıtları önce. Ağaç tarihe göre sıralı verdiği için ayrıca sıralama yazılmadı.
+    public MyLinkedList<StudySession> getRecentSessions(int limit) {
+        MyBinarySearchTree<LocalDate, StudySession> byDate = new MyBinarySearchTree<>();
+        for (Goal goal : goalService.listGoals()) {
+            for (Task task : goal.getTasks()) {
+                for (StudySession session : task.getSessions()) {
+                    byDate.insert(session.getDate(), session);
+                }
+            }
+        }
+        MyLinkedList<StudySession> recent = new MyLinkedList<>();
+        int skip = byDate.size() - limit;
+        for (StudySession session : byDate.inorder()) {
+            if (skip > 0) {
+                skip--;
+            } else {
+                recent.add(0, session);
+            }
+        }
+        return recent;
+    }
+
+    // Ara vermeden çalışılan gün sayısı. Bugün henüz çalışılmadıysa seri bozulmuş sayılmaz, dünden sayılır.
+    public int getStreakDays() {
+        MyHashMap<LocalDate, Boolean> studied = new MyHashMap<>();
+        for (Goal goal : goalService.listGoals()) {
+            for (Task task : goal.getTasks()) {
+                for (StudySession session : task.getSessions()) {
+                    studied.put(session.getDate(), true);
+                }
+            }
+        }
+        LocalDate day = LocalDate.now();
+        if (!studied.containsKey(day)) {
+            day = day.minusDays(1);
+        }
+        int streak = 0;
+        while (studied.containsKey(day)) {
+            streak++;
+            day = day.minusDays(1);
+        }
+        return streak;
+    }
+
+    private boolean isMine(Task task) {
+        for (Goal goal : goalService.listGoals()) {
+            if (goal.getTasks().contains(task)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int countCompleted(Goal goal) {
+        int completed = 0;
+        for (Task task : goal.getTasks()) {
+            if (task.getStatus() == TaskStatus.TAMAMLANDI) {
+                completed++;
+            }
+        }
+        return completed;
+    }
+
+    private static int percent(int part, int total) {
+        return total == 0 ? 0 : part * 100 / total;
+    }
+}

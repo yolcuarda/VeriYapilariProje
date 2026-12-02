@@ -13,7 +13,8 @@ public class App extends Application {
         Parent loginScreen = FXMLLoader.load(App.class.getResource("/screens/loginScreen/LoginScreen.fxml"));
 
         stage.setTitle("VY-005 · Bireysel Çalışma Planı ve Hedef Takip Sistemi");
-        stage.setScene(new Scene(loginScreen, 900, 600));
+        // Ana ekran üç sütunlu olduğu için daha dar pencerede kartlar sığmıyor
+        stage.setScene(new Scene(loginScreen, 1150, 720));
         stage.show();
     }
 }

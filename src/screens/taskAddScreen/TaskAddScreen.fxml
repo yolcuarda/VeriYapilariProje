@@ -40,11 +40,12 @@
                             <TextField fx:id="startField" promptText="09:00" HBox.hgrow="ALWAYS" style="-fx-font-size: 14px;" />
                             <TextField fx:id="endField" promptText="10:30" HBox.hgrow="ALWAYS" style="-fx-font-size: 14px;" />
                         </HBox>
-                        <Label text="Kategori" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
-                        <ComboBox fx:id="categoryBox" maxWidth="Infinity" style="-fx-font-size: 14px;" />
+                        <Label text="Hedef" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
+                        <ComboBox fx:id="goalBox" maxWidth="Infinity" style="-fx-font-size: 14px;" />
                         <Label text="Öncelik" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
 
                         <HBox spacing="8">
+                            <ToggleButton text="Acil" toggleGroup="$priorityGroup" />
                             <ToggleButton text="Yüksek" toggleGroup="$priorityGroup" />
                             <ToggleButton text="Orta" toggleGroup="$priorityGroup" selected="true" />
                             <ToggleButton text="Düşük" toggleGroup="$priorityGroup" />
@@ -73,7 +74,7 @@
                             <Region HBox.hgrow="ALWAYS" />
                             <Label fx:id="previewBadge" text="Orta" minWidth="-Infinity" />
                         </HBox>
-                        <Label fx:id="previewCategory" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
+                        <Label fx:id="previewGoal" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                     </VBox>
                 </HBox>
             </VBox>

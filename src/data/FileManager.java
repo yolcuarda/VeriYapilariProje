@@ -1,6 +1,11 @@
 package data;
 
 import datastructures.MyHashMap;
+import models.Goal;
+import models.Priority;
+import models.StudySession;
+import models.Task;
+import models.TaskStatus;
 import models.User;
 
 import java.io.BufferedReader;
@@ -10,12 +15,18 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 public class FileManager {
 
     private static final String SEPARATOR = ";";
 
     private final Path usersFile;
+    private final Path goalsFile;
+    private final Path tasksFile;
+    private final Path sessionsFile;
 
     public FileManager() {
         this(Paths.get("src", "data", "users", "users.csv"));
@@ -23,6 +34,10 @@ public class FileManager {
 
     public FileManager(Path usersFile) {
         this.usersFile = usersFile;
+        // Diğer dosyalar aynı klasörde durur; testler geçici klasör verince gerçek veriye dokunulmaz
+        this.goalsFile = usersFile.resolveSibling("goals.csv");
+        this.tasksFile = usersFile.resolveSibling("tasks.csv");
+        this.sessionsFile = usersFile.resolveSibling("sessions.csv");
     }
 
     // Dosyadaki kullanıcıları okur, dosya yoksa boş map döndürür
@@ -65,6 +80,138 @@ public class FileManager {
         } catch (IOException e) {
             return false;
         }
+    }
+
+    // Örnek veri sadece ilk açılışta eklensin diye daha önce kayıt yapılmış mı bakılır
+    public boolean hasSavedGoals() {
+        return Files.exists(goalsFile);
+    }
+
+    // Hedefleri, görevleri ve çalışma kayıtlarını okuyup sahiplerine bağlar
+    public void loadGoals(MyHashMap<String, User> users) {
+        // Satırlar sahibini id ile gösterir; map sayesinde sahip liste gezilmeden bulunur
+        MyHashMap<Integer, Goal> goals = new MyHashMap<>();
+        MyHashMap<Integer, Task> tasks = new MyHashMap<>();
+
+        readRows(goalsFile, 8, p -> {
+            User owner = users.get(p[1]);
+            if (owner != null) {
+                Goal goal = new Goal(Integer.parseInt(p[0]), unescape(p[2]), unescape(p[3]),
+                        LocalDate.parse(p[4]), LocalDate.parse(p[5]), Integer.parseInt(p[6]), Priority.valueOf(p[7]));
+                goals.put(goal.getId(), goal);
+                owner.getGoals().add(goal);
+            }
+        });
+        readRows(tasksFile, 9, p -> {
+            Goal goal = goals.get(Integer.parseInt(p[1]));
+            if (goal != null) {
+                Task task = new Task(Integer.parseInt(p[0]), unescape(p[2]), unescape(p[3]), Priority.valueOf(p[4]),
+                        LocalDate.parse(p[5]), LocalTime.parse(p[6]), LocalTime.parse(p[7]), TaskStatus.valueOf(p[8]));
+                tasks.put(task.getId(), task);
+                goal.getTasks().add(task);
+            }
+        });
+        readRows(sessionsFile, 4, p -> {
+            Task task = tasks.get(Integer.parseInt(p[0]));
+            if (task != null) {
+                task.getSessions().add(new StudySession(task, LocalDate.parse(p[1]),
+                        Integer.parseInt(p[2]), unescape(p[3])));
+            }
+        });
+    }
+
+    // Üç dosya birlikte yazılır ki silinen hedefin görevleri dosyada sahipsiz kalmasın
+    public boolean saveGoals(MyHashMap<String, User> users) {
+        StringBuilder goals = new StringBuilder();
+        StringBuilder tasks = new StringBuilder();
+        StringBuilder sessions = new StringBuilder();
+
+        users.forEach((username, user) -> {
+            for (Goal g : user.getGoals()) {
+                row(goals, g.getId(), username, escape(g.getTitle()), escape(g.getDescription()),
+                        g.getStartDate(), g.getEndDate(), g.getTargetMinutes(), g.getPriority().name());
+                for (Task t : g.getTasks()) {
+                    row(tasks, t.getId(), g.getId(), escape(t.getTitle()), escape(t.getDescription()),
+                            t.getPriority().name(), t.getDueDate(), t.getStartTime(), t.getEndTime(),
+                            t.getStatus().name());
+                    for (StudySession s : t.getSessions()) {
+                        row(sessions, t.getId(), s.getDate(), s.getMinutes(), escape(s.getNote()));
+                    }
+                }
+            }
+        });
+        return write(goalsFile, goals) && write(tasksFile, tasks) && write(sessionsFile, sessions);
+    }
+
+    // Üç dosyanın okuma döngüsü aynı olduğu için sadece satırın nasıl çevrileceği dışarıdan verilir
+    private interface RowReader {
+        void read(String[] parts);
+    }
+
+    private static void readRows(Path file, int columns, RowReader reader) {
+        if (!Files.exists(file)) {
+            return;
+        }
+        try (BufferedReader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            String line;
+            while ((line = in.readLine()) != null) {
+                String[] parts = line.split(SEPARATOR, -1);
+                if (parts.length != columns) {
+                    continue;
+                }
+                try {
+                    reader.read(parts);
+                } catch (IllegalArgumentException | DateTimeException e) {
+                    // Bozuk bir satır yüzünden diğer kayıtlar kaybolmasın diye sadece o satır atlanır
+                }
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(file.getFileName() + " okunamadı", e);
+        }
+    }
+
+    private static void row(StringBuilder sb, Object... values) {
+        for (int i = 0; i < values.length; i++) {
+            if (i > 0) {
+                sb.append(SEPARATOR);
+            }
+            sb.append(values[i]);
+        }
+        sb.append(System.lineSeparator());
+    }
+
+    private static boolean write(Path file, StringBuilder content) {
+        try {
+            if (file.getParent() != null) {
+                Files.createDirectories(file.getParent());
+            }
+            Files.writeString(file, content, StandardCharsets.UTF_8);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    // Açıklama çok satırlı olabilir; satır sonu \n yazısına çevrilir ki her kayıt tek satırda kalsın
+    private static String escape(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text.replace("\\", "\\\\").replace("\r", "").replace("\n", "\\n").replace(SEPARATOR, " ");
+    }
+
+    private static String unescape(String text) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\\' && i + 1 < text.length()) {
+                i++;
+                sb.append(text.charAt(i) == 'n' ? '\n' : text.charAt(i));
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     // Ayraç ve satır sonu karakterleri dosyayı bozmasın

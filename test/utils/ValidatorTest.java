@@ -26,13 +26,36 @@ public class ValidatorTest {
 
     // isValidPassword
     @Test
-    void isValidPassword_altiKarakterGecerli() {
-        assertTrue(Validator.isValidPassword("123456"));
+    void isValidPassword_tumKurallarSaglanincaGecerli() {
+        assertTrue(Validator.isValidPassword("Abc.de"));
     }
 
     @Test
     void isValidPassword_besKarakterGecersiz() {
-        assertFalse(Validator.isValidPassword("12345"));
+        assertFalse(Validator.isValidPassword("Abc.d"));
+    }
+
+    @Test
+    void isValidPassword_eksikKuralGecersiz() {
+        assertFalse(Validator.isValidPassword("abc.de"));
+        assertFalse(Validator.isValidPassword("ABC.DE"));
+        assertFalse(Validator.isValidPassword("Abc1de"));
+        assertFalse(Validator.isValidPassword("Abc de"));
+    }
+
+    // isValidName
+    @Test
+    void isValidName_harfliAdlarGecerli() {
+        assertTrue(Validator.isValidName("Çağrı Işık"));
+        assertTrue(Validator.isValidName("M. Ayşe-Nur O'Connor"));
+    }
+
+    @Test
+    void isValidName_sayiVeyaHarfsizGecersiz() {
+        assertFalse(Validator.isValidName("Ali 2"));
+        assertFalse(Validator.isValidName("3.14"));
+        assertFalse(Validator.isValidName(" . "));
+        assertFalse(Validator.isValidName(null));
     }
 
     @Test

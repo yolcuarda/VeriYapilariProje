@@ -1,0 +1,271 @@
+package services;
+
+import datastructures.MyHashMap;
+import datastructures.MyLinkedList;
+import datastructures.MyPriorityQueue;
+import datastructures.MyStack;
+import models.Goal;
+import models.Priority;
+import models.Task;
+import models.TaskStatus;
+import models.User;
+import utils.Validator;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+public class TaskService {
+
+    public enum Result {
+        SUCCESS("Görev kaydedildi."),
+        DELETED("Görev silindi."),
+        UNDONE("Son işlem geri alındı."),
+        NOTHING_TO_UNDO("Geri alınacak işlem yok."),
+        NOT_FOUND("Görev veya hedef bulunamadı."),
+        EMPTY_FIELDS("Başlık, öncelik, tarih ve saatler boş olamaz."),
+        INVALID_CHARACTER("Alanlarda " + Validator.SEPARATOR + " karakteri kullanılamaz."),
+        INVALID_TIME_RANGE("Bitiş saati başlangıçtan sonra olmalı."),
+        OUT_OF_GOAL_RANGE("Görev tarihi hedefin tarih aralığında olmalı."),
+        PAST_DATE("Görev tarihi bugünden önce olamaz."),
+        SAVE_FAILED("Görev dosyaya yazılamadı.");
+
+        private final String message;
+
+        Result(String message) {
+            this.message = message;
+        }
+
+        public String getMessage() {
+            return message;
+        }
+    }
+
+    // Bir işlem, yapılışı ve geri alınışıyla birlikte tutulur.
+    // Böylece silme, düzenleme ve durum değişikliği aynı yığında saklanabilir.
+    private static class Change {
+        final Goal from;
+        final Goal to;
+        final Runnable apply;
+        final Runnable revert;
+
+        Change(Goal from, Goal to, Runnable apply, Runnable revert) {
+            this.from = from;
+            this.to = to;
+            this.apply = apply;
+            this.revert = revert;
+        }
+    }
+
+    private static TaskService instance;
+
+    private final GoalService goalService;
+    // Geri alma yığını kullanıcıya özeldir; hesap değişince başkasının işlemi geri alınmaz
+    private final MyHashMap<String, MyStack<Change>> history = new MyHashMap<>();
+
+    public TaskService(GoalService goalService) {
+        this.goalService = goalService;
+    }
+
+    public static TaskService getInstance() {
+        if (instance == null) {
+            instance = new TaskService(GoalService.getInstance());
+        }
+        return instance;
+    }
+
+    public Result addTask(Goal goal, String title, String description, Priority priority, LocalDate dueDate,
+                          LocalTime startTime, LocalTime endTime) {
+        if (!goalService.listGoals().contains(goal)) {
+            return Result.NOT_FOUND;
+        }
+        Result check = validate(title, description, priority, dueDate, startTime, endTime);
+        if (check != Result.SUCCESS) {
+            return check;
+        }
+        check = validateDate(goal, dueDate, null);
+        if (check != Result.SUCCESS) {
+            return check;
+        }
+        Task task = new Task(goalService.nextTaskId(), title.trim(), GoalService.text(description), priority,
+                dueDate, startTime, endTime, TaskStatus.BEKLIYOR);
+        goal.getTasks().add(task);
+        if (!goalService.save()) {
+            goal.getTasks().remove(task);
+            return Result.SAVE_FAILED;
+        }
+        return Result.SUCCESS;
+    }
+
+    // Görev başka bir hedefe de taşınabilir
+    public Result updateTask(Task task, Goal newGoal, String title, String description, Priority priority,
+                             LocalDate dueDate, LocalTime startTime, LocalTime endTime) {
+        Goal oldGoal = findGoalOf(task);
+        if (oldGoal == null || !goalService.listGoals().contains(newGoal)) {
+            return Result.NOT_FOUND;
+        }
+        Result check = validate(title, description, priority, dueDate, startTime, endTime);
+        if (check != Result.SUCCESS) {
+            return check;
+        }
+        check = validateDate(newGoal, dueDate, task.getDueDate());
+        if (check != Result.SUCCESS) {
+            return check;
+        }
+        // Aynı nesne değiştiği için eski ve yeni hâl ayrı kopyalarda saklanır
+        Task before = new Task(task.getId(), task.getTitle(), task.getDescription(), task.getPriority(),
+                task.getDueDate(), task.getStartTime(), task.getEndTime(), task.getStatus());
+        Task after = new Task(task.getId(), title.trim(), GoalService.text(description), priority,
+                dueDate, startTime, endTime, task.getStatus());
+        int index = oldGoal.getTasks().indexOf(task);
+
+        return perform(new Change(oldGoal, newGoal, () -> {
+            copy(after, task);
+            if (oldGoal != newGoal) {
+                oldGoal.getTasks().remove(task);
+                newGoal.getTasks().add(task);
+            }
+        }, () -> {
+            copy(before, task);
+            if (oldGoal != newGoal) {
+                newGoal.getTasks().remove(task);
+                putBack(oldGoal, index, task);
+            }
+        }));
+    }
+
+    public Result setStatus(Task task, TaskStatus status) {
+        Goal goal = findGoalOf(task);
+        if (goal == null || status == null) {
+            return Result.NOT_FOUND;
+        }
+        TaskStatus old = task.getStatus();
+        return perform(new Change(goal, goal, () -> task.setStatus(status), () -> task.setStatus(old)));
+    }
+
+    public Result deleteTask(Task task) {
+        Goal goal = findGoalOf(task);
+        if (goal == null) {
+            return Result.NOT_FOUND;
+        }
+        int index = goal.getTasks().indexOf(task);
+        Result result = perform(new Change(goal, goal,
+                () -> goal.getTasks().remove(task), () -> putBack(goal, index, task)));
+        return result == Result.SUCCESS ? Result.DELETED : result;
+    }
+
+    // Yığın (LIFO) seçildi, çünkü en son yapılan işlem ilk geri alınmalı
+    public Result undo() {
+        User user = goalService.currentUser();
+        if (user == null) {
+            return Result.NOTHING_TO_UNDO;
+        }
+        MyStack<Change> stack = historyOf(user);
+        MyLinkedList<Goal> goals = goalService.listGoals();
+        while (!stack.isEmpty()) {
+            Change change = stack.pop();
+            if (!goals.contains(change.from) || !goals.contains(change.to)) {
+                // Hedefi silinmiş bir görevin dönecek yeri yoktur, bir önceki işleme geçilir
+                continue;
+            }
+            change.revert.run();
+            if (!goalService.save()) {
+                change.apply.run();
+                stack.push(change);
+                return Result.SAVE_FAILED;
+            }
+            return Result.UNDONE;
+        }
+        return Result.NOTHING_TO_UNDO;
+    }
+
+    // Bitmemiş görevlerin en acili, yoksa null.
+    // Kuyruk her seferinde kurulur; saklansaydı görev düzenlenince sırası eskimiş kalırdı.
+    public Task getMostUrgent() {
+        // İki kuyruk: aylar sonraki "Acil" görev, bugün yapılması gerekenin önüne geçmesin
+        MyPriorityQueue<Task> due = new MyPriorityQueue<>();
+        MyPriorityQueue<Task> later = new MyPriorityQueue<>();
+        LocalDate today = LocalDate.now();
+        for (Goal goal : goalService.listGoals()) {
+            for (Task task : goal.getTasks()) {
+                if (task.getStatus() == TaskStatus.TAMAMLANDI) {
+                    continue;
+                }
+                if (task.getDueDate().isAfter(today)) {
+                    later.insert(task);
+                } else {
+                    due.insert(task);
+                }
+            }
+        }
+        if (!due.isEmpty()) {
+            return due.peek();
+        }
+        return later.isEmpty() ? null : later.peek();
+    }
+
+    // Görev giriş yapan kullanıcıya ait değilse null döner, böylece başkasının görevi değiştirilemez
+    public Goal findGoalOf(Task task) {
+        for (Goal goal : goalService.listGoals()) {
+            if (goal.getTasks().contains(task)) {
+                return goal;
+            }
+        }
+        return null;
+    }
+
+    private Result perform(Change change) {
+        change.apply.run();
+        if (!goalService.save()) {
+            change.revert.run();
+            return Result.SAVE_FAILED;
+        }
+        historyOf(goalService.currentUser()).push(change);
+        return Result.SUCCESS;
+    }
+
+    private MyStack<Change> historyOf(User user) {
+        MyStack<Change> stack = history.get(user.getUsername());
+        if (stack == null) {
+            stack = new MyStack<>();
+            history.put(user.getUsername(), stack);
+        }
+        return stack;
+    }
+
+    private static Result validate(String title, String description, Priority priority, LocalDate dueDate,
+                                   LocalTime startTime, LocalTime endTime) {
+        if (!Validator.isNotBlank(title) || priority == null || dueDate == null
+                || startTime == null || endTime == null) {
+            return Result.EMPTY_FIELDS;
+        }
+        if (Validator.containsSeparator(title) || Validator.containsSeparator(description)) {
+            return Result.INVALID_CHARACTER;
+        }
+        return endTime.isAfter(startTime) ? Result.SUCCESS : Result.INVALID_TIME_RANGE;
+    }
+
+    // Görev hedefin bir parçası olduğu için onun tarihleri dışına planlanamaz.
+    // Tarihi değişmeyen gecikmiş görev düzenlenebilir, yoksa adı bile düzeltilemezdi.
+    private static Result validateDate(Goal goal, LocalDate dueDate, LocalDate oldDate) {
+        if (!Validator.isInRange(dueDate, goal.getStartDate(), goal.getEndDate())) {
+            return Result.OUT_OF_GOAL_RANGE;
+        }
+        return dueDate.isBefore(LocalDate.now()) && !dueDate.equals(oldDate) ? Result.PAST_DATE : Result.SUCCESS;
+    }
+
+    private static void copy(Task source, Task target) {
+        target.setTitle(source.getTitle());
+        target.setDescription(source.getDescription());
+        target.setPriority(source.getPriority());
+        target.setDueDate(source.getDueDate());
+        target.setStartTime(source.getStartTime());
+        target.setEndTime(source.getEndTime());
+        target.setStatus(source.getStatus());
+    }
+
+    // Liste bu arada kısalmış olabilir; eski sıra artık yoksa görev sona eklenir
+    private static void putBack(Goal goal, int index, Task task) {
+        MyLinkedList<Task> tasks = goal.getTasks();
+        tasks.add(index < tasks.size() ? index : tasks.size(), task);
+    }
+}
