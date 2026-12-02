@@ -11,6 +11,7 @@ import models.Task;
 import screens.goalAddScreen.GoalAddScreen;
 import screens.goalScreen.GoalScreen;
 import screens.homeScreen.HomeScreen;
+import screens.loginScreen.LoginScreen;
 import screens.profileScreen.ProfileScreen;
 import screens.progressScreen.ProgressScreen;
 import screens.taskAddScreen.TaskAddScreen;
@@ -22,6 +23,7 @@ import services.UserService;
 public final class Navigator {
 
     private static final String LOGIN_FXML = "/screens/loginScreen/LoginScreen.fxml";
+    private static final String FORGOT_FXML = "/screens/forgotPasswordScreen/ForgotPasswordScreen.fxml";
     private static final String PROFILE_FXML = "/screens/profileScreen/ProfileScreen.fxml";
 
     // Formlar kayıttan sonra buraya döner. Formların kendisi yazılmaz ki formdan forma dönülmesin.
@@ -146,6 +148,23 @@ public final class Navigator {
         Parent login = load(LOGIN_FXML);
         scene.setRoot(login);
         return login;
+    }
+
+    // Kayıt ve şifre yenileme ekranları başarı mesajını giriş ekranında gösterir
+    public static LoginScreen openLogin(Scene scene) {
+        FXMLLoader loader = new FXMLLoader(Navigator.class.getResource(LOGIN_FXML));
+        try {
+            scene.setRoot(loader.load());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return loader.getController();
+    }
+
+    public static Parent openForgotPassword(Scene scene) {
+        Parent form = load(FORGOT_FXML);
+        scene.setRoot(form);
+        return form;
     }
 
     private static Parent load(String fxml) {

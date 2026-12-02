@@ -24,7 +24,7 @@ public class MockData {
 
     public static User testUser() {
         return new User(TEST_USERNAME, TEST_PASSWORD_HASH,
-                "Deneme Kullanıcı", "deneme@ornek.com", "Bilgisayar Mühendisliği");
+                "Deneme Kullanıcı", "deneme@ornek.com", "Yazılım mühendisi olmak");
     }
 
     // Tarihler bugüne göre hesaplanır ki "bugün" ve "gecikmiş" örnekleri her zaman görünsün

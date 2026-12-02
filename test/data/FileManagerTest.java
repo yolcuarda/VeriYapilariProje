@@ -30,7 +30,7 @@ public class FileManagerTest {
     void kaydedilenKullaniciAyniHaliyleOkunur() {
         FileManager fm = new FileManager(klasor.resolve("users.csv"));
         MyHashMap<String, User> users = new MyHashMap<>();
-        users.put("arda", new User("arda", "tuz:hash", "Arda Yolcu", "arda@ornek.com", "BM"));
+        users.put("arda", new User("arda", "tuz:hash", "Arda Yolcu", "arda@ornek.com", "Mühendis olmak"));
 
         assertTrue(fm.saveUsers(users));
 
@@ -40,7 +40,7 @@ public class FileManagerTest {
         assertEquals("tuz:hash", u.getPasswordHash());
         assertEquals("Arda Yolcu", u.getFullName());
         assertEquals("arda@ornek.com", u.getEmail());
-        assertEquals("BM", u.getDepartment());
+        assertEquals("Mühendis olmak", u.getBigGoal());
     }
 
     @Test
@@ -53,7 +53,7 @@ public class FileManagerTest {
         User u = fm.loadUsers().get("ali");
         assertNotNull(u);
         assertEquals("", u.getEmail());
-        assertEquals("", u.getDepartment());
+        assertEquals("", u.getBigGoal());
     }
 
     @Test
@@ -61,11 +61,27 @@ public class FileManagerTest {
         Path dosya = klasor.resolve("users.csv");
         Files.writeString(dosya,
                 "eksik;satir;var\n" +
-                "arda;tuz:hash;Arda;a@b.c;BM\n", StandardCharsets.UTF_8);
+                "arda;tuz:hash;Arda;a@b.c;Mühendis olmak\n", StandardCharsets.UTF_8);
 
         MyHashMap<String, User> users = new FileManager(dosya).loadUsers();
         assertEquals(1, users.size());
         assertTrue(users.containsKey("arda"));
+    }
+
+    @Test
+    void eskiBesAlanliKayitKorunurVeYeniBicimdeYazilir() throws IOException {
+        Path dosya = klasor.resolve("users.csv");
+        Files.writeString(dosya, "arda;tuz:hash;Arda;a@b.c;BM\n", StandardCharsets.UTF_8);
+        FileManager fm = new FileManager(dosya);
+        MyHashMap<String, User> users = fm.loadUsers();
+        assertEquals("", users.get("arda").getRecoveryHash());
+        users.get("arda").setRecoveryHash("tuz:kod");
+        fm.saveUsers(users);
+
+        User u = fm.loadUsers().get("arda");
+        assertEquals("tuz:hash", u.getPasswordHash());
+        assertEquals("BM", u.getBigGoal());
+        assertEquals("tuz:kod", u.getRecoveryHash());
     }
 
     @Test

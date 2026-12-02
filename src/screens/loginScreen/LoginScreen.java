@@ -25,8 +25,8 @@ public class LoginScreen {
         Theme.apply(root);
     }
 
-    // Kayıt ekranından dönen kullanıcı hesabının açıldığını burada görür
-    public void showRegistered(String message) {
+    // Kayıt ve şifre yenileme ekranından dönen kullanıcı sonucu burada görür
+    public void showSuccess(String message) {
         messageLabel.setText(message);
         messageLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: " + Theme.GREEN + ";");
     }
@@ -49,6 +49,11 @@ public class LoginScreen {
             messageLabel.setText("");
             Navigator.goHome(root.getScene());
         }
+    }
+
+    @FXML
+    private void onForgotPassword() {
+        Navigator.openForgotPassword(root.getScene());
     }
 
     @FXML

@@ -3,9 +3,7 @@ package screens;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -14,7 +12,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
-import javafx.scene.shape.Polygon;
 import models.User;
 import services.UserService;
 
@@ -51,11 +48,9 @@ public class Sidebar extends VBox {
     }
 
     private HBox createLogo() {
-        Polygon mountain = new Polygon(0, 24, 11, 6, 17, 15, 23, 2, 34, 24);
-        mountain.setFill(Color.web("#8B5CF6"));
         Label name = new Label("Hedefim");
         name.setStyle("-fx-text-fill: " + Theme.TEXT + "; -fx-font-size: 21px; -fx-font-weight: bold;");
-        HBox logo = new HBox(10, mountain, name);
+        HBox logo = new HBox(10, Logo.create(34), name);
         logo.setAlignment(Pos.CENTER_LEFT);
         logo.setPadding(new Insets(0, 0, 0, 6));
         return logo;
@@ -108,15 +103,9 @@ public class Sidebar extends VBox {
     }
 
     private void confirmLogout() {
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Çıkış Yap");
-        confirm.setHeaderText(null);
-        confirm.setContentText("Hesabından çıkış yapmak istiyor musun?");
-        confirm.showAndWait().ifPresent(response -> {
-            if (response == ButtonType.OK) {
-                Navigator.logout(getScene());
-            }
-        });
+        if (ThemedDialog.confirm("Çıkış yap.", "Hesabından çıkış yapmak istiyor musun?", "Çıkış Yap", "#E5484D")) {
+            Navigator.logout(getScene());
+        }
     }
 
     // Uygulama içinde görünen ad kullanıcı adıdır; giriş yoksa "Misafir"
