@@ -3,14 +3,19 @@ package screens.profileScreen;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Label;
-import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.VBox;
+import models.Goal;
 import models.User;
+import screens.InputFormat;
+import screens.Navigator;
 import screens.Sidebar;
 import screens.Theme;
+import screens.Ui;
+import services.GoalService;
+import services.ProgressService;
 import services.UserService;
-import utils.Validator;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -25,8 +30,9 @@ public class ProfileScreen {
     @FXML private Label completedLabel;
     @FXML private Label streakLabel;
     @FXML private Label overallLabel;
-    @FXML private Label dsPercent, projectPercent, otherPercent;
-    @FXML private ProgressBar dsBar, projectBar, otherBar;
+    @FXML private VBox goalBox;
+
+    private Runnable onSaved;
 
     @FXML
     private  void initialize(){
@@ -35,9 +41,8 @@ public class ProfileScreen {
         root.setStyle(root.getStyle() + " -fx-padding: 0;");
         root.setLeft(new Sidebar("profile"));
 
-        setProgress(dsBar, dsPercent,60);
-        setProgress(projectBar,projectPercent,30);
-        setProgress(otherBar,otherPercent,20);
+        showStatistics();
+        InputFormat.name(nameField);
         nameField.textProperty().addListener((obs, old, name) -> avatarLabel.setText(initials(name)));
 
 
@@ -50,17 +55,24 @@ public class ProfileScreen {
     }
     @FXML
     private void onSave(){
-        if(!Validator.isNotBlank(nameField.getText())){
-            showMessage("Ad Soyad boş olamaz. ", false);
-        } else if (!emailField.getText().contains("@")) {
-            showMessage("Geçerli bir e-posta gir. ", false);
-        }else {
-            showMessage("Profil güncellendi ", true);
+        UserService.Result result = UserService.getInstance().updateProfile(
+                nameField.getText(), emailField.getText(), departmentField.getText());
+        boolean success = result == UserService.Result.PROFILE_UPDATED;
+        if (success && onSaved != null) {
+            onSaved.run();
+            return;
         }
+        showMessage(result.getMessage(), success);
     }
+
+    // Kayıttan sonra dönülecek sayfayı Navigator bağlar
+    public void setOnSaved(Runnable action) {
+        this.onSaved = action;
+    }
+
     @FXML
     private  void  onNewTask(){
-        openScreen("/screens/taskAddScreen/TaskAddScreen.fxml");
+        Navigator.openTaskAdd(root.getScene());
     }
     @FXML
     private void onLogout(){
@@ -77,9 +89,18 @@ public class ProfileScreen {
             throw new UncheckedIOException(e);
         }
     }
-    private void setProgress(ProgressBar bar,Label label,int percent){
-        bar.setProgress((percent / 100.0));
-        label.setText("%" + percent);
+    private void showStatistics() {
+        ProgressService service = ProgressService.getInstance();
+        completedLabel.setText("" + service.getCompletedTaskCount());
+        streakLabel.setText("" + service.getStreakDays());
+        overallLabel.setText("%" + service.getOverallPercent());
+        // Hedef sayısı kullanıcıya göre değiştiği için çubuklar FXML yerine burada oluşturulur
+        for (Goal goal : GoalService.getInstance().listGoals()) {
+            int percent = service.getCompletionPercent(goal);
+            goalBox.getChildren().add(new VBox(4,
+                    Ui.label(goal.getTitle() + "  %" + percent, 12, false, Theme.TEXT),
+                    Ui.bar(percent, Theme.PRIMARY, 10)));
+        }
     }
     private void showMessage(String text, boolean success){
         messageLabel.setText(text);

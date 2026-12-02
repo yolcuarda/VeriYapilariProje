@@ -25,8 +25,15 @@ public class LoginScreen {
         Theme.apply(root);
     }
 
+    // Kayıt ekranından dönen kullanıcı hesabının açıldığını burada görür
+    public void showRegistered(String message) {
+        messageLabel.setText(message);
+        messageLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: " + Theme.GREEN + ";");
+    }
+
     @FXML
     private void onLogin() {
+        messageLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: " + Theme.RED + ";");
         String username = usernameField.getText();
         String password = passwordField.getText();
 

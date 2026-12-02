@@ -29,7 +29,7 @@ public class AppHeader extends HBox {
         Label date = new Label(todayText());
         date.setStyle("-fx-text-fill: " + Theme.TEXT + "; -fx-font-size: 13px;");
 
-        Label initials = new Label(Sidebar.initials(Sidebar.currentName()));
+        Label initials = new Label(Sidebar.currentInitials());
         initials.setStyle("-fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold;");
         StackPane avatar = new StackPane(new Circle(18, Color.web("#8B5CF6")), initials);
 

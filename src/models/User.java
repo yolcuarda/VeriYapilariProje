@@ -1,5 +1,7 @@
 package models;
 
+import datastructures.MyLinkedList;
+
 public class User {
 
     private final String username;
@@ -9,6 +11,8 @@ public class User {
     private String fullName;
     private String email;
     private String department;
+    // Hedefler kullanıcının içinde durur, böylece kimse başkasının hedefini görmez
+    private final MyLinkedList<Goal> goals = new MyLinkedList<>();
 
     public User(String username, String passwordHash, String fullName, String email, String department) {
         this.username = username;
@@ -32,6 +36,9 @@ public class User {
     }
     public String getDepartment() {
         return department;
+    }
+    public MyLinkedList<Goal> getGoals() {
+        return goals;
     }
 
     // Setter'lar eski değeri döndürür

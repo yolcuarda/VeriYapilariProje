@@ -6,7 +6,9 @@ import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import screens.InputFormat;
 import screens.Theme;
+import screens.loginScreen.LoginScreen;
 import services.UserService;
 
 import java.io.IOException;
@@ -25,6 +27,7 @@ public class RegisterScreen {
     @FXML
     private void initialize() {
         Theme.apply(root);
+        InputFormat.name(fullNameField);
     }
 
     @FXML
@@ -34,22 +37,25 @@ public class RegisterScreen {
                 usernameField.getText(), fullNameField.getText(), emailField.getText(),
                 departmentField.getText(), passwordField.getText(), passwordAgainField.getText());
 
-        boolean success = result == UserService.Result.SUCCESS;
-        messageLabel.setText(result.getMessage());
-        messageLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: " + (success ? Theme.GREEN : Theme.RED) + ";");
-
-        if (success) {
-            passwordField.clear();
-            passwordAgainField.clear();
+        if (result == UserService.Result.SUCCESS) {
+            openLogin().showRegistered(result.getMessage());
+            return;
         }
+        messageLabel.setText(result.getMessage());
     }
 
     @FXML
     private void onBack() {
+        openLogin();
+    }
+
+    private LoginScreen openLogin() {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/screens/loginScreen/LoginScreen.fxml"));
         try {
-            root.getScene().setRoot(FXMLLoader.load(getClass().getResource("/screens/loginScreen/LoginScreen.fxml")));
+            root.getScene().setRoot(loader.load());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        return loader.getController();
     }
 }

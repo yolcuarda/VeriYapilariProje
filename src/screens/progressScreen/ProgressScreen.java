@@ -1,9 +1,8 @@
 package screens.progressScreen;
 
-import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
+import javafx.scene.Group;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
@@ -20,7 +19,7 @@ import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.StrokeLineCap;
-import javafx.stage.Stage;
+import models.Goal;
 import screens.AppHeader;
 import screens.BackButton;
 import screens.Sidebar;
@@ -35,24 +34,13 @@ import static screens.Theme.RED;
 import static screens.Theme.TEXT;
 import screens.Ui;
 import static screens.Ui.label;
+import services.GoalService;
+import services.ProgressService;
 
 // Özet kartları, genel ilerleme halkası ve hedef bazlı ilerleme çubukları.
-// Hesap yapmaz: değerleri servis verecek, ekran sadece gösterir.
+// Hesap yapmaz: değerleri ProgressService verir, ekran sadece gösterir.
 public class ProgressScreen extends BorderPane {
 
-    // GEÇİCİ örnek veri: ProgressService'ten gelecek
-    private static final int DEFAULT_TOTAL_GOALS = 3;
-    private static final int DEFAULT_COMPLETED_TASKS = 5;
-    private static final String DEFAULT_STUDY_TIME = "12.5 saat";
-    private static final int DEFAULT_OVERDUE_TASKS = 0;
-    private static final int DEFAULT_OVERALL_PERCENT = 42;
-
-    private static final String[] DEFAULT_GOAL_NAMES = {
-            "Finale kadar 40 saat Veri Yapıları çalışmak",
-            "Java Projesi Geliştirmek",
-            "Kişisel Gelişim"
-    };
-    private static final int[] DEFAULT_GOAL_PERCENTS = {60, 30, 20};
     private static final String[] GOAL_COLORS = {PRIMARY, "#06B6D4", AMBER, GREEN};
 
     private Label totalGoalsValue;
@@ -79,29 +67,27 @@ public class ProgressScreen extends BorderPane {
         scroll.setFitToHeight(true);
         scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
         setCenter(scroll);
+        refresh();
     }
 
-    // İleride ProgressService'ten gelen verilerle ekranı güncellemek için
-    public void updateStats(int totalGoals, int completedTasks, String studyTime,
-                            int overdueTasks, int overallPercent) {
-        totalGoalsValue.setText("" + totalGoals);
-        completedTasksValue.setText("" + completedTasks);
-        studyTimeValue.setText(studyTime);
+    private void refresh() {
+        ProgressService service = ProgressService.getInstance();
+        int overdueTasks = service.getOverdueTasks().size();
+        totalGoalsValue.setText("" + GoalService.getInstance().listGoals().size());
+        completedTasksValue.setText("" + service.getCompletedTaskCount());
+        studyTimeValue.setText(Ui.duration(service.getTotalMinutes()));
         overdueTasksValue.setText("" + overdueTasks);
         overdueTasksValue.setStyle(valueStyle(overdueTasks > 0 ? RED : GREEN));
-        ringHolder.getChildren().setAll(createRing(overallPercent));
-    }
+        ringHolder.getChildren().setAll(createRing(service.getOverallPercent()));
 
-    // İki dizinin kısa olanı kadar hedef çizilir (uzunlukları farklıysa taşma olmaz)
-    public void updateGoalProgress(String[] goalNames, int[] percents) {
-        goalListContainer.getChildren().clear();
-        int count = goalNames.length;
-        if (percents.length < count) {
-            count = percents.length;
+        int index = 0;
+        for (Goal goal : GoalService.getInstance().listGoals()) {
+            goalListContainer.getChildren().add(createGoalItem(goal.getTitle(),
+                    service.getCompletionPercent(goal), GOAL_COLORS[index % GOAL_COLORS.length]));
+            index++;
         }
-        for (int i = 0; i < count; i++) {
-            String color = GOAL_COLORS[i % GOAL_COLORS.length];
-            goalListContainer.getChildren().add(createGoalItem(goalNames[i], percents[i], color));
+        if (index == 0) {
+            goalListContainer.getChildren().add(label("Henüz hedef yok.", 13, false, MUTED));
         }
     }
 
@@ -116,11 +102,10 @@ public class ProgressScreen extends BorderPane {
     }
 
     private HBox createStatRow() {
-        totalGoalsValue = label("" + DEFAULT_TOTAL_GOALS, 28, true, PRIMARY);
-        completedTasksValue = label("" + DEFAULT_COMPLETED_TASKS, 28, true, GREEN);
-        studyTimeValue = label(DEFAULT_STUDY_TIME, 28, true, AMBER);
-        overdueTasksValue = label("" + DEFAULT_OVERDUE_TASKS, 28, true,
-                DEFAULT_OVERDUE_TASKS > 0 ? RED : GREEN);
+        totalGoalsValue = label("", 28, true, PRIMARY);
+        completedTasksValue = label("", 28, true, GREEN);
+        studyTimeValue = label("", 28, true, AMBER);
+        overdueTasksValue = label("", 28, true, GREEN);
 
         return new HBox(16,
                 createStatCard("Toplam Hedef", totalGoalsValue, PRIMARY),
@@ -162,7 +147,7 @@ public class ProgressScreen extends BorderPane {
         bottom.getRowConstraints().add(row);
 
         VBox leftCard = Ui.card("Genel İlerleme");
-        ringHolder = new VBox(createRing(DEFAULT_OVERALL_PERCENT));
+        ringHolder = new VBox();
         ringHolder.setAlignment(Pos.CENTER);
         VBox.setVgrow(ringHolder, Priority.ALWAYS);
         leftCard.getChildren().add(ringHolder);
@@ -170,10 +155,6 @@ public class ProgressScreen extends BorderPane {
         VBox rightCard = Ui.card("Hedef Bazlı İlerleme");
         goalListContainer = new VBox(22);
         goalListContainer.setPadding(new Insets(10, 0, 0, 0));
-        for (int i = 0; i < DEFAULT_GOAL_NAMES.length; i++) {
-            goalListContainer.getChildren().add(
-                    createGoalItem(DEFAULT_GOAL_NAMES[i], DEFAULT_GOAL_PERCENTS[i], GOAL_COLORS[i]));
-        }
         rightCard.getChildren().add(goalListContainer);
 
         bottom.add(leftCard, 0, 0);
@@ -213,21 +194,11 @@ public class ProgressScreen extends BorderPane {
 
         VBox texts = new VBox(label("%" + safePercent, 28, true, TEXT), label("Tamamlandı", 13, false, MUTED));
         texts.setAlignment(Pos.CENTER);
-        return new StackPane(track, arc, texts);
+        // Group ikisini aynı merkezde tutar; StackPane yayı kendi sınırına göre ortalayıp kaydırıyordu
+        return new StackPane(new Group(track, arc), texts);
     }
 
     private String valueStyle(String color) {
         return "-fx-text-fill: " + color + "; -fx-font-size: 28px; -fx-font-weight: bold;";
     }
-
-    // GEÇİCİ: ekranı tek başına denemek için. Main hazır olunca sileceğiz.
-    public static class Preview extends Application {
-        @Override
-        public void start(Stage stage) {
-            stage.setTitle("ProgressScreen deneme");
-            stage.setScene(new Scene(new ProgressScreen(), 1150, 720));
-            stage.show();
-        }
-    }
 }
-

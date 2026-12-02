@@ -1,13 +1,21 @@
 package data.mockData;
 
+import models.Goal;
+import models.Priority;
+import models.StudySession;
+import models.Task;
+import models.TaskStatus;
 import models.User;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 public class MockData {
 
     private MockData() {
     }
 
-    // Ortak test hesabı: geliştirme bitince kaldırılacak
+    // Demo hesabı: uygulama kayıt olmadan da denenebilsin diye var
     // Şifre kodda yok, sadece hash'i var
     public static final String TEST_USERNAME = "deneme";
 
@@ -17,5 +25,28 @@ public class MockData {
     public static User testUser() {
         return new User(TEST_USERNAME, TEST_PASSWORD_HASH,
                 "Deneme Kullanıcı", "deneme@ornek.com", "Bilgisayar Mühendisliği");
+    }
+
+    // Tarihler bugüne göre hesaplanır ki "bugün" ve "gecikmiş" örnekleri her zaman görünsün
+    public static void addSampleGoals(User user, LocalDate today) {
+        Goal ders = new Goal(1, "Finale kadar 40 saat Veri Yapıları çalışmak", "Konuları sırayla bitirmek",
+                today.minusDays(14), today.plusDays(30), 40 * 60, Priority.YUKSEK);
+        Task liste = task(1, "Bağlı Liste çalışması", Priority.YUKSEK, today.minusDays(3), 9, TaskStatus.TAMAMLANDI);
+        liste.getSessions().add(new StudySession(liste, today.minusDays(3), 90, "Ekleme ve silme"));
+        ders.getTasks().add(liste);
+        ders.getTasks().add(task(2, "Yığın ve Kuyruk örnekleri", Priority.ORTA, today, 11, TaskStatus.DEVAM_EDIYOR));
+        ders.getTasks().add(task(3, "İkili arama ağacı", Priority.ACIL, today, 14, TaskStatus.BEKLIYOR));
+        ders.getTasks().add(task(4, "Hash tablosu tekrarı", Priority.ORTA, today.plusDays(2), 10, TaskStatus.BEKLIYOR));
+
+        Goal kisisel = new Goal(2, "Kişisel Gelişim", "Düzenli okuma alışkanlığı",
+                today.minusDays(7), today.plusDays(60), 10 * 60, Priority.DUSUK);
+        kisisel.getTasks().add(task(5, "Kitap okuma", Priority.DUSUK, today.minusDays(1), 20, TaskStatus.BEKLIYOR));
+
+        user.getGoals().add(ders);
+        user.getGoals().add(kisisel);
+    }
+
+    private static Task task(int id, String title, Priority priority, LocalDate date, int hour, TaskStatus status) {
+        return new Task(id, title, "", priority, date, LocalTime.of(hour, 0), LocalTime.of(hour + 1, 30), status);
     }
 }

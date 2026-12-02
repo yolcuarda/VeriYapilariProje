@@ -2,13 +2,20 @@ package screens.taskAddScreen;
 
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
+import models.Goal;
+import models.Priority;
+import models.Task;
+import screens.InputFormat;
 import screens.Navigator;
 import screens.Sidebar;
 import screens.Theme;
+import screens.Ui;
+import services.GoalService;
+import services.TaskService;
+import utils.DateUtils;
 import utils.Validator;
 
 import java.io.IOException;
@@ -29,7 +36,7 @@ public class TaskAddScreen {
     @FXML private DatePicker datePicker;
     @FXML private TextField startField;
     @FXML private TextField endField;
-    @FXML private ComboBox<String> categoryBox;
+    @FXML private ComboBox<String> goalBox;
     @FXML private ToggleGroup priorityGroup;
     @FXML private Label messageLabel;
     @FXML private Label headerLabel;
@@ -37,12 +44,14 @@ public class TaskAddScreen {
     @FXML private Button deleteButton;
 
 
-    private boolean editing = false;
+    // null ise yeni görev ekleniyor, doluysa o görev düzenleniyor
+    private Task editedTask;
+    private Runnable onSaved;
 
     @FXML private Label previewTitle;
     @FXML private Label previewTime;
     @FXML private Label previewBadge;
-    @FXML private Label previewCategory;
+    @FXML private Label previewGoal;
 
     @FXML
     private void initialize() {
@@ -50,8 +59,14 @@ public class TaskAddScreen {
 
         root.setStyle(root.getStyle() + " -fx-padding: 0;");
         root.setLeft(new Sidebar("taskAdd"));
-        categoryBox.getItems().setAll("Veri Yapıları", "Proje Geliştirme", "Diğer");
-        categoryBox.getSelectionModel().selectFirst();
+        // Görev her zaman bir hedefe bağlı olduğu için kullanıcının kendi hedefleri listelenir
+        for (Goal goal : GoalService.getInstance().listGoals()) {
+            goalBox.getItems().add(goal.getTitle());
+        }
+        goalBox.getSelectionModel().selectFirst();
+        InputFormat.date(datePicker);
+        InputFormat.time(startField);
+        InputFormat.time(endField);
         datePicker.setValue(LocalDate.now());
 
 
@@ -63,7 +78,7 @@ public class TaskAddScreen {
         startField.textProperty().addListener(o -> updatePreview());
         endField.textProperty().addListener(o -> updatePreview());
         datePicker.valueProperty().addListener(o -> updatePreview());
-        categoryBox.valueProperty().addListener(o -> updatePreview());
+        goalBox.valueProperty().addListener(o -> updatePreview());
         updatePreview();
     }
 
@@ -73,8 +88,15 @@ public class TaskAddScreen {
             showMessage("Başlık boş olamaz.", false);
             return;
         }
+        Goal goal = GoalService.getInstance().findByTitle(goalBox.getValue());
+        if (goal == null) {
+            showMessage("Görev bir hedefe bağlı olmalı. Önce Hedefler ekranından hedef ekle.", false);
+            return;
+        }
+        // Elle yazılan tarih, kutudan çıkılmadan kaydete basılsa da geçerli olsun
+        datePicker.setValue(datePicker.getConverter().fromString(datePicker.getEditor().getText()));
         if (datePicker.getValue() == null) {
-            showMessage("Tarih seç.", false);
+            showMessage("Geçerli bir tarih gir: gg.aa.yy (örn. 20.11.26).", false);
             return;
         }
         LocalTime start, end;
@@ -90,11 +112,29 @@ public class TaskAddScreen {
             return;
         }
 
-        // TODO (bağlantı): editing ise TaskService ile güncelle, değilse TaskService'e ekle.
-        showMessage((editing ? "Görev güncellendi: " : "Görev eklendi: ") + titleField.getText().trim(), true);
+        TaskService service = TaskService.getInstance();
+        Priority priority = Priority.fromLabel(getPriority());
+        TaskService.Result result = editedTask == null
+                ? service.addTask(goal, titleField.getText(), descriptionArea.getText(), priority,
+                        datePicker.getValue(), start, end)
+                : service.updateTask(editedTask, goal, titleField.getText(), descriptionArea.getText(), priority,
+                        datePicker.getValue(), start, end);
+        if (result == TaskService.Result.SUCCESS && onSaved != null) {
+            onSaved.run();
+            return;
+        }
+        String message = result.getMessage();
+        if (result == TaskService.Result.OUT_OF_GOAL_RANGE) {
+            // Kullanıcı doğru tarihi bulmak için hedef ekranına dönmesin
+            message += " (" + DateUtils.format(goal.getStartDate()) + " - " + DateUtils.format(goal.getEndDate()) + ")";
+        }
+        showMessage(message, result == TaskService.Result.SUCCESS);
     }
 
-
+    // Kayıttan sonra dönülecek sayfayı Navigator bağlar
+    public void setOnSaved(Runnable action) {
+        this.onSaved = action;
+    }
 
     public static TaskAddScreen open(Scene scene) {
         FXMLLoader loader = new FXMLLoader(TaskAddScreen.class.getResource("/screens/taskAddScreen/TaskAddScreen.fxml"));
@@ -108,19 +148,22 @@ public class TaskAddScreen {
 
 
 
-    public void editTask(String title, String description, LocalDate date,
-                         String start, String end, String category, String priority) {
-        titleField.setText(title);
-        descriptionArea.setText(description);
-        datePicker.setValue(date);
-        startField.setText(start);
-        endField.setText(end);
-        categoryBox.setValue(category);
+    public void selectGoal(Goal goal) {
+        goalBox.setValue(goal.getTitle());
+    }
+
+    public void editTask(Task task) {
+        titleField.setText(task.getTitle());
+        descriptionArea.setText(task.getDescription());
+        datePicker.setValue(task.getDueDate());
+        startField.setText(task.getStartTime().toString());
+        endField.setText(task.getEndTime().toString());
+        selectGoal(TaskService.getInstance().findGoalOf(task));
         for (Toggle t : priorityGroup.getToggles()) {
-            if (((ToggleButton) t).getText().equals(priority)) t.setSelected(true);
+            if (((ToggleButton) t).getText().equals(task.getPriority().getLabel())) t.setSelected(true);
         }
 
-        editing = true;
+        editedTask = task;
         headerLabel.setText("Görevi düzenle.");
         saveButton.setText("Değişiklikleri Kaydet");
         deleteButton.setVisible(true);
@@ -135,8 +178,14 @@ public class TaskAddScreen {
         confirm.setTitle("Görevi sil");
         confirm.setHeaderText(null);
         if (confirm.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
-
-            Navigator.goHome(root.getScene());
+            Goal goal = TaskService.getInstance().findGoalOf(editedTask);
+            TaskService.Result result = TaskService.getInstance().deleteTask(editedTask);
+            if (result == TaskService.Result.DELETED) {
+                // "Geri Al" butonu hedef ekranında olduğu için oraya dönülür
+                Navigator.openGoals(root.getScene(), goal);
+            } else {
+                showMessage(result.getMessage(), false);
+            }
         }
     }
 
@@ -147,7 +196,7 @@ public class TaskAddScreen {
         startField.clear();
         endField.clear();
         datePicker.setValue(LocalDate.now());
-        categoryBox.getSelectionModel().selectFirst();
+        goalBox.getSelectionModel().selectFirst();
         messageLabel.setText("");
     }
 
@@ -161,11 +210,6 @@ public class TaskAddScreen {
     }
 
 
-    private static String priorityColor(String priority) {
-        if (priority.equals("Yüksek")) return Theme.RED;
-        if (priority.equals("Düşük")) return Theme.GREEN;
-        return Theme.AMBER;
-    }
     private void updatePreview() {
         String title = titleField.getText().trim();
         previewTitle.setText(title.isEmpty() ? "Görev başlığı" : title);
@@ -176,16 +220,16 @@ public class TaskAddScreen {
 
         for (Toggle t : priorityGroup.getToggles()) {
             ToggleButton b = (ToggleButton) t;
-            String bg = b.isSelected() ? priorityColor(b.getText()) : Theme.INNER;
+            String bg = b.isSelected() ? Ui.priorityColor(b.getText()) : Theme.INNER;
             b.setStyle("-fx-background-color: " + bg + "; -fx-text-fill: white; -fx-font-weight: bold;"
                     + " -fx-background-radius: 6; -fx-padding: 7 16; -fx-cursor: hand;");
         }
 
         String priority = getPriority();
         previewBadge.setText(priority);
-        previewBadge.setStyle("-fx-background-color: " + priorityColor(priority) + "; -fx-text-fill: white;"
+        previewBadge.setStyle("-fx-background-color: " + Ui.priorityColor(priority) + "; -fx-text-fill: white;"
                 + " -fx-font-weight: bold; -fx-font-size: 11px; -fx-padding: 4 12; -fx-background-radius: 6;");
 
-        previewCategory.setText("Kategori: " + categoryBox.getValue());
+        previewGoal.setText("Hedef: " + (goalBox.getValue() == null ? "-" : goalBox.getValue()));
     }
 }

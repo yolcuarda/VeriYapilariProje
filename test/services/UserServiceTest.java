@@ -29,16 +29,16 @@ public class UserServiceTest {
     void gecerliKayitSuccessDoner() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.SUCCESS,
-                s.register("arda", "Arda Yolcu", "arda@ornek.com", "BM", "123456", "123456"));
+                s.register("arda", "Arda Yolcu", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12"));
     }
 
     @Test
     void bosAlanEmptyFieldsDoner() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.EMPTY_FIELDS,
-                s.register("", "Arda", "", "", "123456", "123456"));
+                s.register("", "Arda", "", "", "Sifre.12", "Sifre.12"));
         assertEquals(UserService.Result.EMPTY_FIELDS,
-                s.register("arda", "   ", "", "", "123456", "123456"));
+                s.register("arda", "   ", "", "", "Sifre.12", "Sifre.12"));
     }
 
     @Test
@@ -52,30 +52,30 @@ public class UserServiceTest {
     void sifrelerUyusmazsaPasswordMismatchDoner() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.PASSWORD_MISMATCH,
-                s.register("arda", "Arda", "", "", "123456", "654321"));
+                s.register("arda", "Arda", "", "", "Sifre.12", "Baska.12"));
     }
 
     @Test
     void gecersizEmailInvalidEmailDoner() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.INVALID_EMAIL,
-                s.register("arda", "Arda", "ardaornek.com", "", "123456", "123456"));
+                s.register("arda", "Arda", "ardaornek.com", "", "Sifre.12", "Sifre.12"));
     }
 
     @Test
     void ayniKullaniciAdiBuyukKucukHarfFarkiylaDaAlinmisSayilir() {
         UserService s = yeniServis();
-        s.register("arda", "Arda", "", "", "123456", "123456");
+        s.register("arda", "Arda", "", "", "Sifre.12", "Sifre.12");
         assertEquals(UserService.Result.USERNAME_TAKEN,
-                s.register("ARDA", "Başka", "", "", "123456", "123456"));
+                s.register("ARDA", "Başka", "", "", "Sifre.12", "Sifre.12"));
     }
 
     @Test
     void sifreDuzMetinOlarakSaklanmaz() {
         UserService s = yeniServis();
-        s.register("arda", "Arda", "", "", "123456", "123456");
-        User u = assertInstanceOf(User.class, s.login("arda", "123456"));
-        assertNotEquals("123456", u.getPasswordHash());
+        s.register("arda", "Arda", "", "", "Sifre.12", "Sifre.12");
+        User u = assertInstanceOf(User.class, s.login("arda", "Sifre.12"));
+        assertNotEquals("Sifre.12", u.getPasswordHash());
         assertTrue(u.getPasswordHash().contains(":"));
     }
 
@@ -84,8 +84,8 @@ public class UserServiceTest {
     @Test
     void dogruSifreyleGirisKullaniciDondurur() {
         UserService s = yeniServis();
-        s.register("arda", "Arda Yolcu", "", "", "123456", "123456");
-        User u = assertInstanceOf(User.class, s.login("  Arda ", "123456"));
+        s.register("arda", "Arda Yolcu", "", "", "Sifre.12", "Sifre.12");
+        User u = assertInstanceOf(User.class, s.login("  Arda ", "Sifre.12"));
         assertEquals("arda", u.getUsername());
         assertSame(u, s.getCurrentUser());
     }
@@ -93,21 +93,21 @@ public class UserServiceTest {
     @Test
     void yanlisSifreyleGirisNullDoner() {
         UserService s = yeniServis();
-        s.register("arda", "Arda", "", "", "123456", "123456");
+        s.register("arda", "Arda", "", "", "Sifre.12", "Sifre.12");
         assertNull(s.login("arda", "yanlis1"));
         assertNull(s.getCurrentUser());
     }
 
     @Test
     void olmayanKullaniciylaGirisNullDoner() {
-        assertNull(yeniServis().login("yok", "123456"));
+        assertNull(yeniServis().login("yok", "Sifre.12"));
     }
 
     @Test
     void cikisYapincaAktifKullaniciNullOlur() {
         UserService s = yeniServis();
-        s.register("arda", "Arda", "", "", "123456", "123456");
-        User girisYapan = s.login("arda", "123456");
+        s.register("arda", "Arda", "", "", "Sifre.12", "Sifre.12");
+        User girisYapan = s.login("arda", "Sifre.12");
         assertSame(girisYapan, s.logout());
         assertNull(s.getCurrentUser());
     }
@@ -121,17 +121,17 @@ public class UserServiceTest {
 
     @Test
     void programYenidenAcilincaKullaniciKalir() {
-        yeniServis().register("arda", "Arda", "", "", "123456", "123456");
+        yeniServis().register("arda", "Arda", "", "", "Sifre.12", "Sifre.12");
         UserService yeniden = yeniServis();
-        assertInstanceOf(User.class, yeniden.login("arda", "123456"));
+        assertInstanceOf(User.class, yeniden.login("arda", "Sifre.12"));
     }
 
     @Test
     void ayracIcerenKullaniciAdiKayittanSonraBozulmamali() {
-        UserService.Result sonuc = yeniServis().register("ali;veli", "Ali", "", "", "123456", "123456");
+        UserService.Result sonuc = yeniServis().register("ali;veli", "Ali", "", "", "Sifre.12", "Sifre.12");
         UserService yeniden = yeniServis();
         // Ya kayıt reddedilmeli ya da yeniden açılınca aynı adla giriş yapılabilmeli
-        assertTrue(sonuc != UserService.Result.SUCCESS || yeniden.login("ali;veli", "123456") != null,
+        assertTrue(sonuc != UserService.Result.SUCCESS || yeniden.login("ali;veli", "Sifre.12") != null,
                 "Kayıt başarılı dendi ama program yeniden açılınca giriş yapılamıyor");
     }
 
@@ -139,9 +139,57 @@ public class UserServiceTest {
     void ayracIcerenGirdiInvalidCharacterDoner() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.INVALID_CHARACTER,
-                s.register("ali;veli", "Ali", "", "", "123456", "123456"));
+                s.register("ali;veli", "Ali", "", "", "Sifre.12", "Sifre.12"));
         assertEquals(UserService.Result.INVALID_CHARACTER,
-                s.register("ali", "Ali;Veli", "", "", "123456", "123456"));
+                s.register("ali", "Ali;Veli", "", "", "Sifre.12", "Sifre.12"));
         assertFalse(s.isUsernameTaken("ali;veli"));
+    }
+
+    // ---- profil ----
+
+    @Test
+    void profilGuncellenirVeDosyadaKalir() {
+        UserService s = yeniServis();
+        assertEquals(UserService.Result.NOT_LOGGED_IN, s.updateProfile("Ali", "", ""));
+        s.register("ali", "Ali", "", "", "Sifre.12", "Sifre.12");
+        s.login("ali", "Sifre.12");
+        assertEquals(UserService.Result.EMPTY_FIELDS, s.updateProfile(" ", "", ""));
+        assertEquals(UserService.Result.INVALID_EMAIL, s.updateProfile("Ali", "yanlis", ""));
+        assertEquals(UserService.Result.PROFILE_UPDATED, s.updateProfile("Ali Can", "ali@ornek.com", "BM"));
+        assertEquals("Ali Can", yeniServis().login("ali", "Sifre.12").getFullName());
+    }
+
+    // ---- şifre ve ad kuralları ----
+
+    @Test
+    void zayifSifreInvalidPasswordDoner() {
+        UserService s = yeniServis();
+        assertEquals(UserService.Result.INVALID_PASSWORD,
+                s.register("arda", "Arda", "", "", "123456", "123456"));
+        assertEquals(UserService.Result.INVALID_PASSWORD,
+                s.register("arda", "Arda", "", "", "Sifre123", "Sifre123"));
+    }
+
+    @Test
+    void adSoyaddaSayiInvalidNameDoner() {
+        UserService s = yeniServis();
+        assertEquals(UserService.Result.INVALID_NAME,
+                s.register("arda", "Arda 3.5", "", "", "Sifre.12", "Sifre.12"));
+    }
+
+    @Test
+    void kullaniciAdindaSayiVeOzelKarakterSerbest() {
+        UserService s = yeniServis();
+        assertEquals(UserService.Result.SUCCESS,
+                s.register("arda_57!@#", "Arda", "", "", "Sifre.12", "Sifre.12"));
+    }
+
+    @Test
+    void profildeAdaSayiYazilamazVeEskiAdKorunur() {
+        UserService s = yeniServis();
+        s.register("arda", "Arda", "", "", "Sifre.12", "Sifre.12");
+        s.login("arda", "Sifre.12");
+        assertEquals(UserService.Result.INVALID_NAME, s.updateProfile("Arda2", "", ""));
+        assertEquals("Arda", s.getCurrentUser().getFullName());
     }
 }

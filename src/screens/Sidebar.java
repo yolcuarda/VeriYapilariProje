@@ -82,7 +82,7 @@ public class Sidebar extends VBox {
     private VBox createUserCard() {
         String name = currentName();
 
-        StackPane avatar = new StackPane(new Circle(19, Color.web(Theme.PRIMARY)), avatarText(name));
+        StackPane avatar = new StackPane(new Circle(19, Color.web(Theme.PRIMARY)), avatarText());
         Label nameLabel = new Label(name);
         nameLabel.setWrapText(true);
         nameLabel.setStyle("-fx-text-fill: " + Theme.TEXT + "; -fx-font-size: 13px; -fx-font-weight: bold;");
@@ -101,8 +101,8 @@ public class Sidebar extends VBox {
         return card;
     }
 
-    private Label avatarText(String name) {
-        Label l = new Label(initials(name));
+    private Label avatarText() {
+        Label l = new Label(currentInitials());
         l.setStyle("-fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold;");
         return l;
     }
@@ -119,17 +119,16 @@ public class Sidebar extends VBox {
         });
     }
 
-    // Giriş yapan kullanıcının adı; yoksa "Misafir"
+    // Uygulama içinde görünen ad kullanıcı adıdır; giriş yoksa "Misafir"
     public static String currentName() {
-        try {
-            User user = UserService.getInstance().getCurrentUser();
-            if (user != null && user.getFullName() != null && !user.getFullName().trim().isEmpty()) {
-                return user.getFullName().trim();
-            }
-        } catch (RuntimeException e) {
-            // Servis hazır değilse genel ad kullanılır
-        }
-        return "Misafir";
+        User user = UserService.getInstance().getCurrentUser();
+        return user == null ? "Misafir" : user.getUsername();
+    }
+
+    // Avatar harfleri ad soyaddan gelir ki Profil ekranındaki avatarla aynı olsun
+    public static String currentInitials() {
+        User user = UserService.getInstance().getCurrentUser();
+        return initials(user == null ? "Misafir" : user.getFullName());
     }
 
     // Her kelimenin ilk harfi (en fazla 2 harf): "Yusuf Bozdal" -> "YB"

@@ -1,10 +1,8 @@
 package screens.homeScreen;
 
-import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -24,9 +22,14 @@ import javafx.scene.shape.Circle;
 import javafx.scene.shape.Polygon;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.StrokeLineCap;
-import javafx.stage.Stage;
+import javafx.scene.text.TextAlignment;
+import models.Goal;
+import models.StudySession;
+import models.Task;
+import models.TaskStatus;
 import screens.AppHeader;
 import screens.Sidebar;
+import screens.StudySessionDialog;
 import static screens.Theme.AMBER;
 import static screens.Theme.BANNER;
 import static screens.Theme.BG;
@@ -34,21 +37,21 @@ import static screens.Theme.GREEN;
 import static screens.Theme.INNER;
 import static screens.Theme.MUTED;
 import static screens.Theme.PRIMARY;
-import static screens.Theme.RED;
 import static screens.Theme.TEXT;
 import screens.Ui;
 import static screens.Ui.label;
+import services.GoalService;
+import services.ProgressService;
+import services.StudyPlanService;
+import services.TaskService;
+import utils.DateUtils;
+
+import java.time.LocalDate;
 
 // Ana sayfa: karşılama bandı, bugünün planı, en acil görev, hızlı erişim,
 // güncellenebilir genel ilerleme ve son aktiviteler. Renkler Theme'den gelir.
-// Veriler GEÇİCİ örnek; servisler hazır olunca StudyPlanService, TaskService ve
-// ProgressService'ten gelecek. Hazır koleksiyon ve Math kullanılmaz.
+// Hesap ve sıralama servislerdedir, ekran sadece gösterir. Hazır koleksiyon ve Math kullanılmaz.
 public class HomeScreen extends BorderPane {
-
-    // Bir görev işaretlenince servise haber vermek için (servis bağlanınca kullanılır)
-    public interface TaskToggleListener {
-        void onToggle(int taskIndex, boolean done);
-    }
 
     private interface ActionSource {
         Runnable current();
@@ -58,36 +61,20 @@ public class HomeScreen extends BorderPane {
     private static final int MAX_ACTIVITIES = 4;
     private static final String[] GOAL_COLORS = {PRIMARY, GREEN, AMBER};
 
-    // GEÇİCİ örnek veri: StudyPlanService'ten gelecek
-    private static final String[] PLAN_NAMES = {
-            "Veri Yapıları - Bağlı Liste çalışması",
-            "Yığın ve Kuyruk örnekleri",
-            "Kütüphane ödevi (rapor taslağı)",
-            "Günlük değerlendirme"
-    };
-    private static final String[] PLAN_TIMES = {"09:00 - 10:30", "11:00 - 12:30", "14:00 - 16:00", "16:30 - 17:00"};
-    private static final String[] PLAN_PRIORITIES = {"Yüksek", "Orta", "Orta", "Düşük"};
-
-    private final boolean[] planDone = {true, false, false, false};
-
-    // GEÇİCİ örnek veri: ProgressService'ten gelecek
-    private final String[] progressNames = {"Veri Yapıları", "Proje Geliştirme", "Diğer"};
-    private final int[] progressPercents = {60, 30, 20};
-
+    private final VBox planBox = new VBox(12);
+    private final VBox urgentBox = new VBox(12);
     private final VBox progressBody = new VBox(12);
     private final VBox activityBox = new VBox(10);
 
     private Runnable onGoToUrgentTask;
     private Runnable onNewGoal;
     private Runnable onAddTask;
-    private Runnable onOpenTimer;
     private Runnable onOpenProgress;
-    private TaskToggleListener taskToggleListener;
 
-    private Button urgentTaskButton;
+    private final Button urgentTaskButton = Ui.button("Göreve Git", PRIMARY);
     private Button newGoalButton;
     private Button addTaskButton;
-    private Button timerButton;
+    private Button studyButton;
     private Button progressButton;
 
     public HomeScreen() {
@@ -105,10 +92,7 @@ public class HomeScreen extends BorderPane {
         scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
         setCenter(scroll);
 
-        addActivity("Profil güncellendi", "1 gün önce");
-        addActivity("Hedef oluşturuldu: Veri Yapıları", "5 saat önce");
-        addActivity("Yığın ve Kuyruk görevi eklendi", "2 saat önce");
-        refreshDemoProgress();
+        refresh();
         setupButtonActions();
     }
 
@@ -125,63 +109,78 @@ public class HomeScreen extends BorderPane {
         this.onAddTask = action;
     }
 
-    public void setOnOpenTimer(Runnable action) {
-        this.onOpenTimer = action;
-    }
-
     public void setOnOpenProgress(Runnable action) {
         this.onOpenProgress = action;
     }
 
-    public void setOnTaskToggled(TaskToggleListener listener) {
-        this.taskToggleListener = listener;
-    }
-
     // ---------- GÜNCELLENEBİLEN KISIMLAR ----------
-    // Genel ilerleme halkasını ve hedef çubuklarını yeniden çizer (servis çağırır)
-    public void updateProgress(int overallPercent, String[] names, int[] percents) {
-        progressBody.getChildren().clear();
-        progressBody.getChildren().add(createRing(overallPercent));
+    // Bir görev işaretlenince plan, acil görev ve ilerleme birlikte değişir; bu yüzden hepsi yeniden çizilir
+    private void refresh() {
+        renderPlan();
+        renderUrgentTask();
+        renderProgress();
+        renderActivities();
+    }
 
-        int count = names.length;
-        if (percents.length < count) {
-            count = percents.length;
+    private void renderPlan() {
+        planBox.getChildren().clear();
+        // Kuyruk görevleri saat sırasıyla verir
+        var plan = StudyPlanService.getInstance().getDailyPlan(LocalDate.now());
+        if (plan.isEmpty()) {
+            planBox.getChildren().add(label("Bugün için görev yok.", 13, false, MUTED));
         }
-        for (int i = 0; i < count; i++) {
-            progressBody.getChildren().add(
-                    createProgressItem(names[i], percents[i], GOAL_COLORS[i % GOAL_COLORS.length]));
+        while (!plan.isEmpty()) {
+            planBox.getChildren().add(createTaskRow(plan.dequeue()));
         }
     }
 
-    // Son aktiviteler listesinin başına yeni satır ekler, en fazla 4 satır tutar
-    public void addActivity(String text, String time) {
-        activityBox.getChildren().add(0, createActivity(text, time));
-        while (activityBox.getChildren().size() > MAX_ACTIVITIES) {
-            activityBox.getChildren().remove(activityBox.getChildren().size() - 1);
-        }
-    }
-
-    // Bir görev işaretlenince çalışır
-    private void taskToggled(int index, boolean done) {
-        planDone[index] = done;
-        if (taskToggleListener != null) {
-            taskToggleListener.onToggle(index, done);
+    private void renderUrgentTask() {
+        urgentBox.getChildren().clear();
+        Task task = TaskService.getInstance().getMostUrgent();
+        if (task == null) {
+            urgentBox.getChildren().add(label("Bekleyen görev yok.", 13, false, MUTED));
             return;
         }
-        // GEÇİCİ gösterim: ProgressService bağlanana kadar bugünün tamamlanma oranı gösterilir
-        refreshDemoProgress();
-        addActivity((done ? "Görev tamamlandı: " : "Görev geri alındı: ") + PLAN_NAMES[index], "şimdi");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        Label name = label(task.getTitle(), 15, true, TEXT);
+        name.setWrapText(true);
+        HBox top = new HBox(10, name, spacer, priorityBadge(task));
+        top.setAlignment(Pos.CENTER_LEFT);
+
+        String day = task.getDueDate().equals(LocalDate.now()) ? "Bugün" : DateUtils.format(task.getDueDate());
+        String late = task.getStatus() == TaskStatus.GECIKTI ? " • Gecikti" : "";
+        urgentBox.getChildren().addAll(top, label(day + " • " + timeRange(task) + late, 12, false, MUTED),
+                urgentTaskButton);
     }
 
-    // GEÇİCİ: ekran hesap yapmamalı; bu oran servis hazır olunca ProgressService'ten gelecek
-    private void refreshDemoProgress() {
-        int completed = 0;
-        for (int i = 0; i < planDone.length; i++) {
-            if (planDone[i]) {
-                completed++;
+    private void renderProgress() {
+        ProgressService service = ProgressService.getInstance();
+        progressBody.getChildren().clear();
+        progressBody.getChildren().add(createRing(service.getOverallPercent()));
+
+        int shown = 0;
+        for (Goal goal : GoalService.getInstance().listGoals()) {
+            // Kart taşmasın diye ilk üç hedef gösterilir, tamamı İlerleme ekranındadır
+            if (shown == GOAL_COLORS.length) {
+                break;
             }
+            progressBody.getChildren().add(createProgressItem(
+                    goal.getTitle(), service.getCompletionPercent(goal), GOAL_COLORS[shown]));
+            shown++;
         }
-        updateProgress(completed * 100 / planDone.length, progressNames, progressPercents);
+    }
+
+    private void renderActivities() {
+        activityBox.getChildren().clear();
+        for (StudySession session : ProgressService.getInstance().getRecentSessions(MAX_ACTIVITIES)) {
+            activityBox.getChildren().add(createActivity(
+                    session.getTask().getTitle() + ": " + Ui.duration(session.getMinutes()),
+                    session.getDate().equals(LocalDate.now()) ? "Bugün" : DateUtils.format(session.getDate())));
+        }
+        if (activityBox.getChildren().isEmpty()) {
+            activityBox.getChildren().add(label("Henüz çalışma kaydı yok.", 12, false, MUTED));
+        }
     }
 
     // Bağlanmamış butonlar hata vermez, sadece konsola yazar
@@ -189,7 +188,10 @@ public class HomeScreen extends BorderPane {
         bind(urgentTaskButton, () -> onGoToUrgentTask, "Göreve Git");
         bind(newGoalButton, () -> onNewGoal, "Yeni Hedef");
         bind(addTaskButton, () -> onAddTask, "Görev Ekle");
-        bind(timerButton, () -> onOpenTimer, "Zamanlayıcı");
+        studyButton.setOnAction(e -> {
+            new StudySessionDialog().showAndWait();
+            refresh();
+        });
         bind(progressButton, () -> onOpenProgress, "Detaylı İlerleme");
     }
 
@@ -295,38 +297,25 @@ public class HomeScreen extends BorderPane {
         head.setAlignment(Pos.CENTER_LEFT);
         card.getChildren().add(head);
 
-        for (int i = 0; i < PLAN_NAMES.length; i++) {
-            card.getChildren().add(createTaskRow(i));
-        }
+        card.getChildren().add(planBox);
         return card;
     }
 
     private VBox createMiddleColumn() {
         VBox col = new VBox(16);
 
-        // GEÇİCİ örnek veri: TaskService'ten gelecek
         VBox urgent = Ui.card("En Acil Görev");
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label urgentName = label("Yığın ve Kuyruk örnekleri", 15, true, TEXT);
-        urgentName.setWrapText(true);
-        HBox top = new HBox(10, urgentName, spacer, Ui.badge("Orta", AMBER));
-        top.setAlignment(Pos.CENTER_LEFT);
-
-        urgentTaskButton = Ui.button("Göreve Git", PRIMARY);
         urgentTaskButton.setMaxWidth(Double.MAX_VALUE);
-
-        VBox inner = new VBox(12, top, label("Bugün • 11:00 - 12:30", 12, false, MUTED), urgentTaskButton);
-        inner.setPadding(new Insets(14));
-        inner.setStyle("-fx-background-color: " + INNER + "; -fx-background-radius: 12;");
-        urgent.getChildren().add(inner);
+        urgentBox.setPadding(new Insets(14));
+        urgentBox.setStyle("-fx-background-color: " + INNER + "; -fx-background-radius: 12;");
+        urgent.getChildren().add(urgentBox);
 
         VBox quick = Ui.card("Hızlı Erişim");
         newGoalButton = createTile("+", "Yeni Hedef");
         addTaskButton = createTile("✓", "Görev Ekle");
-        timerButton = createTile("◷", "Zamanlayıcı");
-        quick.getChildren().add(new HBox(10, newGoalButton, addTaskButton, timerButton));
+        studyButton = createTile("◷", "Süre Ekle");
+        quick.getChildren().add(new HBox(10, newGoalButton, addTaskButton, studyButton));
 
         VBox.setVgrow(urgent, Priority.ALWAYS);
         VBox.setVgrow(quick, Priority.ALWAYS);
@@ -352,13 +341,19 @@ public class HomeScreen extends BorderPane {
 
     // ---------- PARÇALAR ----------
     private Button createTile(String symbol, String text) {
-        VBox box = new VBox(6, label(symbol, 24, true, PRIMARY), label(text, 12, true, TEXT));
+        Label textLabel = label(text, 12, true, TEXT);
+        textLabel.setWrapText(true);
+        textLabel.setTextAlignment(TextAlignment.CENTER);
+        VBox box = new VBox(6, label(symbol, 24, true, PRIMARY), textLabel);
         box.setAlignment(Pos.CENTER);
 
         Button tile = new Button();
         tile.setGraphic(box);
         tile.setCursor(Cursor.HAND);
         tile.setMaxWidth(Double.MAX_VALUE);
+        // Dar kartta yazı kesilmek yerine alt satıra geçsin
+        tile.setPrefWidth(70);
+        tile.setPrefHeight(112);
         HBox.setHgrow(tile, Priority.ALWAYS);
         String base = " -fx-background-radius: 14; -fx-padding: 16 6;";
         Ui.hover(tile,
@@ -367,29 +362,36 @@ public class HomeScreen extends BorderPane {
         return tile;
     }
 
-    private HBox createTaskRow(int index) {
-        final int taskIndex = index;
-        boolean done = planDone[taskIndex];
+    private static String timeRange(Task task) {
+        return task.getStartTime() + " - " + task.getEndTime();
+    }
+
+    private static Label priorityBadge(Task task) {
+        String priority = task.getPriority().getLabel();
+        return Ui.badge(priority, Ui.priorityColor(priority));
+    }
+
+    private HBox createTaskRow(Task task) {
+        boolean done = task.getStatus() == TaskStatus.TAMAMLANDI;
 
         CheckBox check = new CheckBox();
         check.setSelected(done);
         check.setCursor(Cursor.HAND);
 
-        Label titleLabel = label(PLAN_NAMES[taskIndex], 13, true, done ? MUTED : TEXT);
+        Label titleLabel = label(task.getTitle(), 13, true, done ? MUTED : TEXT);
         titleLabel.setWrapText(true);
-        VBox texts = new VBox(2, titleLabel, label(PLAN_TIMES[taskIndex], 12, false, MUTED));
+        VBox texts = new VBox(2, titleLabel, label(timeRange(task), 12, false, MUTED));
 
-        check.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
-            titleLabel.setStyle("-fx-text-fill: " + (isSelected ? MUTED : TEXT)
-                    + "; -fx-font-size: 13px; -fx-font-weight: bold;");
-            taskToggled(taskIndex, isSelected);
+        check.setOnAction(e -> {
+            TaskService.getInstance().setStatus(task, check.isSelected() ? TaskStatus.TAMAMLANDI : TaskStatus.BEKLIYOR);
+            // Kayıt başarısız olursa yeniden çizim kutuyu gerçek duruma döndürür
+            refresh();
         });
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox row = new HBox(10, check, texts, spacer, Ui.badge(PLAN_PRIORITIES[taskIndex],
-                priorityColor(PLAN_PRIORITIES[taskIndex])));
+        HBox row = new HBox(10, check, texts, spacer, priorityBadge(task));
         row.setAlignment(Pos.CENTER_LEFT);
         row.setPadding(new Insets(11, 12, 11, 10));
         Ui.hover(row,
@@ -398,21 +400,14 @@ public class HomeScreen extends BorderPane {
         return row;
     }
 
-    private String priorityColor(String priority) {
-        if ("Acil".equals(priority) || "Yüksek".equals(priority)) {
-            return RED;
-        }
-        if ("Orta".equals(priority)) {
-            return AMBER;
-        }
-        return GREEN;
-    }
-
     private VBox createProgressItem(String name, int percent, String color) {
         int safePercent = Ui.clamp(percent);
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox head = new HBox(label(name, 12, false, TEXT), spacer, label("%" + safePercent, 12, true, MUTED));
+        // Uzun hedef adı kısalabilir ama yüzde her zaman okunmalı
+        Label percentLabel = label("%" + safePercent, 12, true, MUTED);
+        percentLabel.setMinWidth(Region.USE_PREF_SIZE);
+        HBox head = new HBox(6, label(name, 12, false, TEXT), spacer, percentLabel);
         return new VBox(4, head, Ui.bar(safePercent, color, 10));
     }
 
@@ -453,15 +448,5 @@ public class HomeScreen extends BorderPane {
         StackPane ring = new StackPane(track, progress, texts);
         ring.setPadding(new Insets(4));
         return ring;
-    }
-
-    // GEÇİCİ: ekranı tek başına denemek için. Main hazır olunca sileceğiz.
-    public static class Preview extends Application {
-        @Override
-        public void start(Stage stage) {
-            stage.setTitle("HomeScreen deneme");
-            stage.setScene(new Scene(new HomeScreen(), 1150, 720));
-            stage.show();
-        }
     }
 }

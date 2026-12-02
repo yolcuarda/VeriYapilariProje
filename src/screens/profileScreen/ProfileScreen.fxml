@@ -56,12 +56,7 @@
                         </HBox>
 
                         <Label text="Genel İlerleme" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -text;" />
-                        <HBox><Label text="Veri Yapıları" style="-fx-text-fill: -text;" /><Region HBox.hgrow="ALWAYS" /><Label fx:id="dsPercent" text="\%0" style="-fx-font-size: 12px; -fx-text-fill: -muted;" /></HBox>
-                        <ProgressBar fx:id="dsBar" maxWidth="Infinity" progress="0" />
-                        <HBox><Label text="Proje Geliştirme" style="-fx-text-fill: -text;" /><Region HBox.hgrow="ALWAYS" /><Label fx:id="projectPercent" text="\%0" style="-fx-font-size: 12px; -fx-text-fill: -muted;" /></HBox>
-                        <ProgressBar fx:id="projectBar" maxWidth="Infinity" progress="0" />
-                        <HBox><Label text="Diğer" style="-fx-text-fill: -text;" /><Region HBox.hgrow="ALWAYS" /><Label fx:id="otherPercent" text="\%0" style="-fx-font-size: 12px; -fx-text-fill: -muted;" /></HBox>
-                        <ProgressBar fx:id="otherBar" maxWidth="Infinity" progress="0" style="-fx-accent: -green;" />
+                        <VBox fx:id="goalBox" spacing="10" />
 
                         <Region VBox.vgrow="ALWAYS" />
                         <HBox spacing="8">

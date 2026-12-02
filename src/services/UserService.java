@@ -16,10 +16,14 @@ public class UserService {
 
     public enum Result {
         SUCCESS("Kayıt başarılı. Giriş yapabilirsin."),
+        PROFILE_UPDATED("Profil güncellendi."),
+        NOT_LOGGED_IN("Önce giriş yapmalısın."),
         EMPTY_FIELDS("Kullanıcı adı, ad soyad ve şifre boş olamaz."),
         INVALID_EMAIL("Geçerli bir e-posta gir."),
         INVALID_CHARACTER("Alanlarda " + Validator.SEPARATOR + " karakteri kullanılamaz."),
-        INVALID_PASSWORD("Şifre en az " + Validator.MIN_PASSWORD_LENGTH + " karakter olmalı."),
+        INVALID_NAME("Ad soyad yalnızca harflerden oluşmalı, sayı içeremez."),
+        INVALID_PASSWORD("Şifre en az " + Validator.MIN_PASSWORD_LENGTH
+                + " karakter olmalı; büyük harf, küçük harf ve özel karakter içermeli."),
         PASSWORD_MISMATCH("Şifreler eşleşmiyor."),
         USERNAME_TAKEN("Bu kullanıcı adı alınmış."),
         SAVE_FAILED("Kayıt dosyaya yazılamadı.");
@@ -66,6 +70,9 @@ public class UserService {
                 || Validator.containsSeparator(email) || Validator.containsSeparator(department)) {
             return Result.INVALID_CHARACTER;
         }
+        if (!Validator.isValidName(fullName.trim())) {
+            return Result.INVALID_NAME;
+        }
         if (Validator.isNotBlank(email) && !email.contains("@")) {
             return Result.INVALID_EMAIL;
         }
@@ -101,6 +108,42 @@ public class UserService {
         }
         currentUser = user;
         return user;
+    }
+
+    // Kullanıcı adı değişmez, çünkü hem MyHashMap'te hem dosyada anahtar olarak kullanılır
+    public Result updateProfile(String fullName, String email, String department) {
+        if (currentUser == null) {
+            return Result.NOT_LOGGED_IN;
+        }
+        if (!Validator.isNotBlank(fullName)) {
+            return Result.EMPTY_FIELDS;
+        }
+        if (Validator.containsSeparator(fullName) || Validator.containsSeparator(email)
+                || Validator.containsSeparator(department)) {
+            return Result.INVALID_CHARACTER;
+        }
+        if (!Validator.isValidName(fullName.trim())) {
+            return Result.INVALID_NAME;
+        }
+        if (Validator.isNotBlank(email) && !email.contains("@")) {
+            return Result.INVALID_EMAIL;
+        }
+        String oldName = currentUser.setFullName(fullName.trim());
+        String oldEmail = currentUser.setEmail(email == null ? "" : email.trim());
+        String oldDepartment = currentUser.setDepartment(department == null ? "" : department.trim());
+        if (!fileManager.saveUsers(users)) {
+            // Dosyaya yazılamayan değişiklik ekranda da kalmasın
+            currentUser.setFullName(oldName);
+            currentUser.setEmail(oldEmail);
+            currentUser.setDepartment(oldDepartment);
+            return Result.SAVE_FAILED;
+        }
+        return Result.PROFILE_UPDATED;
+    }
+
+    // Sadece services paketi görür; ekranlar kullanıcı tablosuna erişemez
+    MyHashMap<String, User> getUsers() {
+        return users;
     }
 
     // Çıkış yapan kullanıcıyı döndürür

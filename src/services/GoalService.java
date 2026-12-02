@@ -1,0 +1,238 @@
+package services;
+
+import data.FileManager;
+import data.mockData.MockData;
+import datastructures.MyLinkedList;
+import models.Goal;
+import models.Priority;
+import models.Task;
+import models.TaskStatus;
+import models.User;
+import utils.DateUtils;
+import utils.Validator;
+
+import java.time.LocalDate;
+
+public class GoalService {
+
+    // Servis mesaj kutusu açmaz; sonucu döndürür, nasıl gösterileceğine ekran karar verir
+    public enum Result {
+        SUCCESS("Hedef kaydedildi."),
+        DELETED("Hedef silindi."),
+        NOT_LOGGED_IN("Önce giriş yapmalısın."),
+        NOT_FOUND("Hedef bulunamadı."),
+        EMPTY_FIELDS("Hedef adı ve öncelik boş olamaz."),
+        INVALID_CHARACTER("Alanlarda " + Validator.SEPARATOR + " karakteri kullanılamaz."),
+        INVALID_DATE_RANGE("Bitiş tarihi başlangıçtan önce olamaz."),
+        INVALID_DURATION("Hedef süre 0'dan büyük olmalı."),
+        TASKS_OUT_OF_RANGE("Bu tarihlerin dışında görev kalıyor. Önce o görevlerin tarihini değiştir."),
+        DUPLICATE_TITLE("Bu isimde bir hedef zaten var."),
+        SAVE_FAILED("Hedef dosyaya yazılamadı.");
+
+        private final String message;
+
+        Result(String message) {
+            this.message = message;
+        }
+
+        public String getMessage() {
+            return message;
+        }
+    }
+
+    private static GoalService instance;
+
+    private final UserService userService;
+    private final FileManager fileManager;
+    private int lastGoalId;
+    private int lastTaskId;
+
+    public GoalService(UserService userService, FileManager fileManager) {
+        this.userService = userService;
+        this.fileManager = fileManager;
+        if (fileManager.hasSavedGoals()) {
+            fileManager.loadGoals(userService.getUsers());
+        } else {
+            MockData.addSampleGoals(userService.getUsers().get(MockData.TEST_USERNAME), LocalDate.now());
+        }
+        // Yeni id'ler en büyük id'den devam eder, böylece iki kayıt aynı id'yi almaz
+        userService.getUsers().forEach((username, user) -> {
+            for (Goal goal : user.getGoals()) {
+                if (goal.getId() > lastGoalId) {
+                    lastGoalId = goal.getId();
+                }
+                for (Task task : goal.getTasks()) {
+                    if (task.getId() > lastTaskId) {
+                        lastTaskId = task.getId();
+                    }
+                }
+            }
+        });
+    }
+
+    // Tüm ekranlar aynı veriyi görsün diye tek nesne
+    public static GoalService getInstance() {
+        if (instance == null) {
+            instance = new GoalService(UserService.getInstance(), new FileManager());
+        }
+        return instance;
+    }
+
+    // Giriş yapan kullanıcının hedefleri, giriş yoksa boş liste.
+    // Diğer servisler de görevlere buradan ulaşır; gecikme bu yüzden tek yerde güncellenir.
+    public MyLinkedList<Goal> listGoals() {
+        User user = userService.getCurrentUser();
+        if (user == null) {
+            return new MyLinkedList<>();
+        }
+        LocalDate today = LocalDate.now();
+        for (Goal goal : user.getGoals()) {
+            for (Task task : goal.getTasks()) {
+                updateOverdue(task, today);
+            }
+        }
+        return user.getGoals();
+    }
+
+    private static void updateOverdue(Task task, LocalDate today) {
+        boolean overdue = DateUtils.isOverdue(task.getDueDate(), today);
+        if (overdue && task.getStatus() != TaskStatus.TAMAMLANDI) {
+            task.setStatus(TaskStatus.GECIKTI);
+        } else if (!overdue && task.getStatus() == TaskStatus.GECIKTI) {
+            // Son tarihi ileri alınan görev artık gecikmiş sayılmaz
+            task.setStatus(TaskStatus.BEKLIYOR);
+        }
+    }
+
+    // Aynı isimli hedef eklenemediği için isim tek bir hedefi gösterir; yoksa null döndürür
+    public Goal findByTitle(String title) {
+        if (title == null) {
+            return null;
+        }
+        for (Goal goal : listGoals()) {
+            if (goal.getTitle().equalsIgnoreCase(title.trim())) {
+                return goal;
+            }
+        }
+        return null;
+    }
+
+    public Result addGoal(String title, String description, LocalDate startDate, LocalDate endDate,
+                          int targetMinutes, Priority priority) {
+        Result check = validate(null, title, description, startDate, endDate, targetMinutes, priority);
+        if (check != Result.SUCCESS) {
+            return check;
+        }
+        MyLinkedList<Goal> goals = listGoals();
+        Goal goal = new Goal(lastGoalId + 1, title.trim(), text(description),
+                startDate, endDate, targetMinutes, priority);
+        goals.add(goal);
+        if (!save()) {
+            goals.remove(goal);
+            return Result.SAVE_FAILED;
+        }
+        lastGoalId++;
+        return Result.SUCCESS;
+    }
+
+    public Result updateGoal(Goal goal, String title, String description, LocalDate startDate, LocalDate endDate,
+                             int targetMinutes, Priority priority) {
+        if (!listGoals().contains(goal)) {
+            return Result.NOT_FOUND;
+        }
+        Result check = validate(goal, title, description, startDate, endDate, targetMinutes, priority);
+        if (check != Result.SUCCESS) {
+            return check;
+        }
+        if (leavesTaskOutside(goal, startDate, endDate)) {
+            return Result.TASKS_OUT_OF_RANGE;
+        }
+        // Kayıt başarısız olursa geri dönebilmek için eski hâl saklanır
+        Goal old = new Goal(goal.getId(), goal.getTitle(), goal.getDescription(), goal.getStartDate(),
+                goal.getEndDate(), goal.getTargetMinutes(), goal.getPriority());
+        fill(goal, title.trim(), text(description), startDate, endDate, targetMinutes, priority);
+        if (!save()) {
+            fill(goal, old.getTitle(), old.getDescription(), old.getStartDate(), old.getEndDate(),
+                    old.getTargetMinutes(), old.getPriority());
+            return Result.SAVE_FAILED;
+        }
+        return Result.SUCCESS;
+    }
+
+    // Zaten dışarıda olan eski görevler sayılmaz, yoksa o hedefin adı bile değiştirilemezdi
+    private static boolean leavesTaskOutside(Goal goal, LocalDate startDate, LocalDate endDate) {
+        for (Task task : goal.getTasks()) {
+            if (Validator.isInRange(task.getDueDate(), goal.getStartDate(), goal.getEndDate())
+                    && !Validator.isInRange(task.getDueDate(), startDate, endDate)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Görevler hedefin içinde olduğu için ayrıca silinmeleri gerekmez
+    public Result deleteGoal(Goal goal) {
+        MyLinkedList<Goal> goals = listGoals();
+        int index = goals.indexOf(goal);
+        if (index < 0) {
+            return Result.NOT_FOUND;
+        }
+        goals.remove(goal);
+        if (!save()) {
+            goals.add(index, goal);
+            return Result.SAVE_FAILED;
+        }
+        return Result.DELETED;
+    }
+
+    // Ekran da kontrol eder; burada tekrar edilmesi hatalı verinin dosyaya girmesini kesin olarak önler
+    private Result validate(Goal self, String title, String description, LocalDate startDate, LocalDate endDate,
+                            int targetMinutes, Priority priority) {
+        if (userService.getCurrentUser() == null) {
+            return Result.NOT_LOGGED_IN;
+        }
+        if (!Validator.isNotBlank(title) || priority == null) {
+            return Result.EMPTY_FIELDS;
+        }
+        if (Validator.containsSeparator(title) || Validator.containsSeparator(description)) {
+            return Result.INVALID_CHARACTER;
+        }
+        if (!Validator.isValidDateRange(startDate, endDate)) {
+            return Result.INVALID_DATE_RANGE;
+        }
+        if (!Validator.isPositive(targetMinutes)) {
+            return Result.INVALID_DURATION;
+        }
+        Goal same = findByTitle(title);
+        return same != null && same != self ? Result.DUPLICATE_TITLE : Result.SUCCESS;
+    }
+
+    private static void fill(Goal goal, String title, String description, LocalDate startDate, LocalDate endDate,
+                             int targetMinutes, Priority priority) {
+        goal.setTitle(title);
+        goal.setDescription(description);
+        goal.setStartDate(startDate);
+        goal.setEndDate(endDate);
+        goal.setTargetMinutes(targetMinutes);
+        goal.setPriority(priority);
+    }
+
+    // Aşağıdakiler public değil: sadece diğer servisler kullanır, ekranlar göremez
+
+    static String text(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    int nextTaskId() {
+        return ++lastTaskId;
+    }
+
+    // Her değişiklikte kaydedilir, program aniden kapansa da veri kaybolmaz
+    boolean save() {
+        return fileManager.saveGoals(userService.getUsers());
+    }
+
+    User currentUser() {
+        return userService.getCurrentUser();
+    }
+}
