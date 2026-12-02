@@ -10,6 +10,7 @@ import models.Goal;
 import models.User;
 import screens.InputFormat;
 import screens.Navigator;
+import screens.RecoveryCodeDialog;
 import screens.Sidebar;
 import screens.Theme;
 import screens.Ui;
@@ -25,7 +26,7 @@ public class ProfileScreen {
     @FXML private Label avatarLabel;
     @FXML private TextField nameField;
     @FXML private TextField emailField;
-    @FXML private TextField departmentField;
+    @FXML private TextField bigGoalField;
     @FXML private Label messageLabel;
     @FXML private Label completedLabel;
     @FXML private Label streakLabel;
@@ -50,13 +51,13 @@ public class ProfileScreen {
         if (user != null) {
             nameField.setText(user.getFullName());
             emailField.setText(user.getEmail());
-            departmentField.setText(user.getDepartment());
+            bigGoalField.setText(user.getBigGoal());
         }
     }
     @FXML
     private void onSave(){
         UserService.Result result = UserService.getInstance().updateProfile(
-                nameField.getText(), emailField.getText(), departmentField.getText());
+                nameField.getText(), emailField.getText(), bigGoalField.getText());
         boolean success = result == UserService.Result.PROFILE_UPDATED;
         if (success && onSaved != null) {
             onSaved.run();
@@ -70,6 +71,10 @@ public class ProfileScreen {
         this.onSaved = action;
     }
 
+    @FXML
+    private void onRecoveryCode() {
+        RecoveryCodeDialog.askPasswordAndCreate();
+    }
     @FXML
     private  void  onNewTask(){
         Navigator.openTaskAdd(root.getScene());

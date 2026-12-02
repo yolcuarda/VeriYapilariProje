@@ -32,8 +32,8 @@
                     <TextField fx:id="emailField" promptText="ornek@mail.com" style="-fx-font-size: 14px;" />
                 </VBox>
                 <VBox spacing="4" HBox.hgrow="ALWAYS">
-                    <Label text="Bölüm" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
-                    <TextField fx:id="departmentField" promptText="Bölümün" style="-fx-font-size: 14px;" />
+                    <Label text="Büyük Hedef" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
+                    <TextField fx:id="bigGoalField" promptText="Örn. Yazılım mühendisi olmak" style="-fx-font-size: 14px;" />
                 </VBox>
             </HBox>
 

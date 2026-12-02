@@ -11,6 +11,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.HexFormat;
+import java.util.Locale;
 
 public class UserService {
 
@@ -25,6 +26,12 @@ public class UserService {
         INVALID_PASSWORD("Şifre en az " + Validator.MIN_PASSWORD_LENGTH
                 + " karakter olmalı; büyük harf, küçük harf ve özel karakter içermeli."),
         PASSWORD_MISMATCH("Şifreler eşleşmiyor."),
+        PASSWORD_RESET("Şifren yenilendi. Giriş yapabilirsin."),
+        RECOVERY_CREATED("Kurtarma kodun oluşturuldu."),
+        EMPTY_RESET_FIELDS("Bütün alanları doldur."),
+        // Hangisinin yanlış olduğu söylenmez ki kullanıcı adları denenerek bulunamasın
+        INVALID_RECOVERY("Kullanıcı adı veya kurtarma kodu hatalı."),
+        WRONG_PASSWORD("Şifre hatalı."),
         USERNAME_TAKEN("Bu kullanıcı adı alınmış."),
         SAVE_FAILED("Kayıt dosyaya yazılamadı.");
 
@@ -39,11 +46,17 @@ public class UserService {
         }
     }
 
+    // 0-O ve 1-I-L karıştığı için yok; kod elle yazılıp okunabilsin
+    private static final String CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    private static final int CODE_LENGTH = 16;
+
     private static UserService instance;
 
     private final FileManager fileManager;
     private final MyHashMap<String, User> users;
     private User currentUser;
+    // Dosyada sadece hash durduğu için kod ekrana buradan bir kez verilir
+    private String newRecoveryCode;
 
     public UserService(FileManager fileManager) {
         this.fileManager = fileManager;
@@ -61,13 +74,13 @@ public class UserService {
         return instance;
     }
 
-    public Result register(String username, String fullName, String email, String department,
+    public Result register(String username, String fullName, String email, String bigGoal,
                            String password, String passwordAgain) {
         if (!Validator.isNotBlank(username) || !Validator.isNotBlank(fullName) || !Validator.isNotBlank(password)) {
             return Result.EMPTY_FIELDS;
         }
         if (Validator.containsSeparator(username) || Validator.containsSeparator(fullName)
-                || Validator.containsSeparator(email) || Validator.containsSeparator(department)) {
+                || Validator.containsSeparator(email) || Validator.containsSeparator(bigGoal)) {
             return Result.INVALID_CHARACTER;
         }
         if (!Validator.isValidName(fullName.trim())) {
@@ -88,13 +101,69 @@ public class UserService {
         }
 
         User user = new User(key, hashPassword(password), fullName.trim(),
-                email == null ? "" : email.trim(), department == null ? "" : department.trim());
+                email == null ? "" : email.trim(), bigGoal == null ? "" : bigGoal.trim());
+        String code = generateCode();
+        user.setRecoveryHash(hashPassword(normalizeCode(code)));
         users.put(key, user);
         if (!fileManager.saveUsers(users)) {
             users.remove(key);
             return Result.SAVE_FAILED;
         }
+        newRecoveryCode = code;
         return Result.SUCCESS;
+    }
+
+    // Şifresini unutan kullanıcı giriş yapmadan, kurtarma koduyla yeni şifre belirler
+    public Result resetPassword(String username, String code, String password, String passwordAgain) {
+        if (!Validator.isNotBlank(username) || !Validator.isNotBlank(code) || !Validator.isNotBlank(password)) {
+            return Result.EMPTY_RESET_FIELDS;
+        }
+        if (!Validator.isValidPassword(password)) {
+            return Result.INVALID_PASSWORD;
+        }
+        if (!password.equals(passwordAgain)) {
+            return Result.PASSWORD_MISMATCH;
+        }
+        User user = users.get(username.trim().toLowerCase());
+        if (user == null || !checkPassword(normalizeCode(code), user.getRecoveryHash())) {
+            return Result.INVALID_RECOVERY;
+        }
+        // Kullanılan kod geçersiz olur; başkası görmüşse ikinci kez işe yaramasın
+        String oldPassword = user.setPasswordHash(hashPassword(password));
+        if (!renewRecoveryCode(user)) {
+            user.setPasswordHash(oldPassword);
+            return Result.SAVE_FAILED;
+        }
+        return Result.PASSWORD_RESET;
+    }
+
+    // Şifre yeniden sorulur; açık bırakılan bilgisayarda başkası kod alıp hesabı ele geçiremesin
+    public Result createRecoveryCode(String password) {
+        if (currentUser == null) {
+            return Result.NOT_LOGGED_IN;
+        }
+        if (password == null || !checkPassword(password, currentUser.getPasswordHash())) {
+            return Result.WRONG_PASSWORD;
+        }
+        return renewRecoveryCode(currentUser) ? Result.RECOVERY_CREATED : Result.SAVE_FAILED;
+    }
+
+    // Son oluşturulan kodu verir ve unutur; ikinci çağrıda null döner
+    public String takeRecoveryCode() {
+        String code = newRecoveryCode;
+        newRecoveryCode = null;
+        return code;
+    }
+
+    private boolean renewRecoveryCode(User user) {
+        String code = generateCode();
+        String oldHash = user.setRecoveryHash(hashPassword(normalizeCode(code)));
+        if (!fileManager.saveUsers(users)) {
+            user.setRecoveryHash(oldHash);
+            return false;
+        }
+        newRecoveryCode = code;
+        return true;
     }
 
     // Başarılıysa kullanıcıyı, değilse null döndürür
@@ -111,7 +180,7 @@ public class UserService {
     }
 
     // Kullanıcı adı değişmez, çünkü hem MyHashMap'te hem dosyada anahtar olarak kullanılır
-    public Result updateProfile(String fullName, String email, String department) {
+    public Result updateProfile(String fullName, String email, String bigGoal) {
         if (currentUser == null) {
             return Result.NOT_LOGGED_IN;
         }
@@ -119,7 +188,7 @@ public class UserService {
             return Result.EMPTY_FIELDS;
         }
         if (Validator.containsSeparator(fullName) || Validator.containsSeparator(email)
-                || Validator.containsSeparator(department)) {
+                || Validator.containsSeparator(bigGoal)) {
             return Result.INVALID_CHARACTER;
         }
         if (!Validator.isValidName(fullName.trim())) {
@@ -130,12 +199,12 @@ public class UserService {
         }
         String oldName = currentUser.setFullName(fullName.trim());
         String oldEmail = currentUser.setEmail(email == null ? "" : email.trim());
-        String oldDepartment = currentUser.setDepartment(department == null ? "" : department.trim());
+        String oldBigGoal = currentUser.setBigGoal(bigGoal == null ? "" : bigGoal.trim());
         if (!fileManager.saveUsers(users)) {
             // Dosyaya yazılamayan değişiklik ekranda da kalmasın
             currentUser.setFullName(oldName);
             currentUser.setEmail(oldEmail);
-            currentUser.setDepartment(oldDepartment);
+            currentUser.setBigGoal(oldBigGoal);
             return Result.SAVE_FAILED;
         }
         return Result.PROFILE_UPDATED;
@@ -159,6 +228,31 @@ public class UserService {
 
     public boolean isUsernameTaken(String username) {
         return Validator.isNotBlank(username) && users.containsKey(username.trim().toLowerCase());
+    }
+
+    // Örnek: "K7QM-2XPA-9RTD-HW4E"
+    private static String generateCode() {
+        SecureRandom random = new SecureRandom();
+        StringBuilder code = new StringBuilder();
+        for (int i = 0; i < CODE_LENGTH; i++) {
+            if (i > 0 && i % 4 == 0) {
+                code.append('-');
+            }
+            code.append(CODE_CHARS.charAt(random.nextInt(CODE_CHARS.length())));
+        }
+        return code.toString();
+    }
+
+    // Küçük harf, boşluk veya eksik tire yüzünden doğru kod reddedilmesin
+    private static String normalizeCode(String code) {
+        String upper = code.toUpperCase(Locale.ROOT);
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < upper.length(); i++) {
+            if (Character.isLetterOrDigit(upper.charAt(i))) {
+                result.append(upper.charAt(i));
+            }
+        }
+        return result.toString();
     }
 
     // Şifre "tuz:hash" olarak saklanır

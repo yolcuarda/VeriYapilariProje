@@ -50,8 +50,11 @@ public class FileManager {
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] p = line.split(SEPARATOR, -1);
-                if (p.length == 5) {
-                    users.put(p[0], new User(p[0], p[1], p[2], p[3], p[4]));
+                // Kurtarma kodundan önceki kayıtlarda 5 alan vardı; atlanırsa o hesaplar silinmiş olurdu
+                if (p.length == 5 || p.length == 6) {
+                    User user = new User(p[0], p[1], p[2], p[3], p[4]);
+                    user.setRecoveryHash(p.length == 6 ? p[5] : "");
+                    users.put(p[0], user);
                 }
             }
         } catch (IOException e) {
@@ -73,7 +76,8 @@ public class FileManager {
                         .append(clean(u.getPasswordHash())).append(SEPARATOR)
                         .append(clean(u.getFullName())).append(SEPARATOR)
                         .append(clean(u.getEmail())).append(SEPARATOR)
-                        .append(clean(u.getDepartment())).append(System.lineSeparator()));
+                        .append(clean(u.getBigGoal())).append(SEPARATOR)
+                        .append(clean(u.getRecoveryHash())).append(System.lineSeparator()));
                 writer.write(sb.toString());
             }
             return true;

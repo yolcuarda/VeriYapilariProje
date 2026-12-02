@@ -10,16 +10,18 @@ public class User {
 
     private String fullName;
     private String email;
-    private String department;
+    private String bigGoal;
+    // Boşsa kullanıcı henüz kurtarma kodu almamıştır
+    private String recoveryHash = "";
     // Hedefler kullanıcının içinde durur, böylece kimse başkasının hedefini görmez
     private final MyLinkedList<Goal> goals = new MyLinkedList<>();
 
-    public User(String username, String passwordHash, String fullName, String email, String department) {
+    public User(String username, String passwordHash, String fullName, String email, String bigGoal) {
         this.username = username;
         this.passwordHash = passwordHash;
         this.fullName = fullName;
         this.email = email;
-        this.department = department;
+        this.bigGoal = bigGoal;
     }
 
     public String getUsername() {
@@ -34,8 +36,11 @@ public class User {
     public String getEmail() {
         return email;
     }
-    public String getDepartment() {
-        return department;
+    public String getBigGoal() {
+        return bigGoal;
+    }
+    public String getRecoveryHash() {
+        return recoveryHash;
     }
     public MyLinkedList<Goal> getGoals() {
         return goals;
@@ -45,6 +50,11 @@ public class User {
     public String setPasswordHash(String passwordHash) {
         String old = this.passwordHash;
         this.passwordHash = passwordHash;
+        return old;
+    }
+    public String setRecoveryHash(String recoveryHash) {
+        String old = this.recoveryHash;
+        this.recoveryHash = recoveryHash;
         return old;
     }
     public String setFullName(String fullName) {
@@ -57,9 +67,9 @@ public class User {
         this.email = email;
         return old;
     }
-    public String setDepartment(String department) {
-        String old = this.department;
-        this.department = department;
+    public String setBigGoal(String bigGoal) {
+        String old = this.bigGoal;
+        this.bigGoal = bigGoal;
         return old;
     }
 

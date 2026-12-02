@@ -1,25 +1,22 @@
 package screens.registerScreen;
 
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import screens.InputFormat;
+import screens.Navigator;
+import screens.RecoveryCodeDialog;
 import screens.Theme;
-import screens.loginScreen.LoginScreen;
 import services.UserService;
-
-import java.io.IOException;
-import java.io.UncheckedIOException;
 
 public class RegisterScreen {
     @FXML private Parent root;
     @FXML private TextField usernameField;
     @FXML private TextField fullNameField;
     @FXML private TextField emailField;
-    @FXML private TextField departmentField;
+    @FXML private TextField bigGoalField;
     @FXML private PasswordField passwordField;
     @FXML private PasswordField passwordAgainField;
     @FXML private Label messageLabel;
@@ -35,10 +32,11 @@ public class RegisterScreen {
 
         UserService.Result result = UserService.getInstance().register(
                 usernameField.getText(), fullNameField.getText(), emailField.getText(),
-                departmentField.getText(), passwordField.getText(), passwordAgainField.getText());
+                bigGoalField.getText(), passwordField.getText(), passwordAgainField.getText());
 
         if (result == UserService.Result.SUCCESS) {
-            openLogin().showRegistered(result.getMessage());
+            RecoveryCodeDialog.showNewCode();
+            Navigator.openLogin(root.getScene()).showSuccess(result.getMessage());
             return;
         }
         messageLabel.setText(result.getMessage());
@@ -46,16 +44,6 @@ public class RegisterScreen {
 
     @FXML
     private void onBack() {
-        openLogin();
-    }
-
-    private LoginScreen openLogin() {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/screens/loginScreen/LoginScreen.fxml"));
-        try {
-            root.getScene().setRoot(loader.load());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        return loader.getController();
+        Navigator.openLogin(root.getScene());
     }
 }

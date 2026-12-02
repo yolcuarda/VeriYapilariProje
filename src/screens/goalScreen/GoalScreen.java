@@ -3,9 +3,7 @@ package screens.goalScreen;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
@@ -32,6 +30,7 @@ import static screens.Theme.MUTED;
 import static screens.Theme.PRIMARY;
 import static screens.Theme.RED;
 import static screens.Theme.TEXT;
+import screens.ThemedDialog;
 import screens.Ui;
 import static screens.Ui.label;
 import services.GoalService;
@@ -337,7 +336,7 @@ public class GoalScreen extends BorderPane {
 
     private void handleEditGoal() {
         if (selected == null) {
-            showWarning("Lütfen düzenlemek için listeden bir hedef seçin.");
+            ThemedDialog.warn("Lütfen düzenlemek için listeden bir hedef seçin.");
             return;
         }
         Navigator.openGoalEdit(getScene(), selected);
@@ -346,35 +345,21 @@ public class GoalScreen extends BorderPane {
     // ---------- HEDEF SİL ----------
     private void handleDeleteGoal() {
         if (selected == null) {
-            showWarning("Lütfen silmek için listeden bir hedef seçin.");
+            ThemedDialog.warn("Lütfen silmek için listeden bir hedef seçin.");
             return;
         }
 
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Hedefi Sil");
-        confirm.setHeaderText(null);
-        confirm.setContentText("\"" + selected.getTitle() + "\" hedefini ve görevlerini silmek istediğinize emin misiniz?");
-
-        confirm.showAndWait().ifPresent(response -> {
-            if (response != ButtonType.OK) {
-                return;
-            }
-            GoalService.Result result = GoalService.getInstance().deleteGoal(selected);
-            if (result != GoalService.Result.DELETED) {
-                showWarning(result.getMessage());
-                return;
-            }
-            selectFirstIfMissing();
-            renderGoals();
-            renderTasks();
-        });
-    }
-
-    private void showWarning(String message) {
-        Alert warning = new Alert(Alert.AlertType.WARNING);
-        warning.setTitle("Uyarı");
-        warning.setHeaderText(null);
-        warning.setContentText(message);
-        warning.showAndWait();
+        if (!ThemedDialog.confirm("Hedefi sil.", "\"" + selected.getTitle()
+                + "\" hedefi ve bütün görevleri silinsin mi? Bu işlem geri alınamaz.", "Sil", RED)) {
+            return;
+        }
+        GoalService.Result result = GoalService.getInstance().deleteGoal(selected);
+        if (result != GoalService.Result.DELETED) {
+            ThemedDialog.warn(result.getMessage());
+            return;
+        }
+        selectFirstIfMissing();
+        renderGoals();
+        renderTasks();
     }
 }

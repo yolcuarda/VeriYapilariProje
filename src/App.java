@@ -1,8 +1,10 @@
 import javafx.application.Application;
+import javafx.application.ColorScheme;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import screens.Logo;
 
 import java.io.IOException;
 
@@ -14,7 +16,12 @@ public class App extends Application {
 
         stage.setTitle("VY-005 · Bireysel Çalışma Planı ve Hedef Takip Sistemi");
         // Ana ekran üç sütunlu olduğu için daha dar pencerede kartlar sığmıyor
-        stage.setScene(new Scene(loginScreen, 1150, 720));
+        Scene scene = new Scene(loginScreen, 1150, 720);
+        // Windows'un başlık çubuğu da uygulama gibi koyu olsun
+        scene.getPreferences().setColorScheme(ColorScheme.DARK);
+        stage.setScene(scene);
+        // Başlık çubuğu küçük, görev çubuğu büyük simge ister
+        stage.getIcons().addAll(Logo.icon(16), Logo.icon(32), Logo.icon(64), Logo.icon(256));
         stage.show();
     }
 }

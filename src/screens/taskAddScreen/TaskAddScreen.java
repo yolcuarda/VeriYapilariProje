@@ -12,6 +12,7 @@ import screens.InputFormat;
 import screens.Navigator;
 import screens.Sidebar;
 import screens.Theme;
+import screens.ThemedDialog;
 import screens.Ui;
 import services.GoalService;
 import services.TaskService;
@@ -173,11 +174,8 @@ public class TaskAddScreen {
     @FXML
     private void onDelete() {
 
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                "\"" + titleField.getText().trim() + "\" görevi silinsin mi?");
-        confirm.setTitle("Görevi sil");
-        confirm.setHeaderText(null);
-        if (confirm.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+        if (ThemedDialog.confirm("Görevi sil.", "\"" + titleField.getText().trim() + "\" görevi silinsin mi?",
+                "Sil", Theme.RED)) {
             Goal goal = TaskService.getInstance().findGoalOf(editedTask);
             TaskService.Result result = TaskService.getInstance().deleteTask(editedTask);
             if (result == TaskService.Result.DELETED) {

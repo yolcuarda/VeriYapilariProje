@@ -192,4 +192,69 @@ public class UserServiceTest {
         assertEquals(UserService.Result.INVALID_NAME, s.updateProfile("Arda2", "", ""));
         assertEquals("Arda", s.getCurrentUser().getFullName());
     }
+
+    // ---- kurtarma kodu ----
+
+    private UserService ardaylaServis() {
+        UserService s = yeniServis();
+        s.register("arda", "Arda", "", "", "Sifre.12", "Sifre.12");
+        return s;
+    }
+
+    @Test
+    void kurtarmaKoduBirKezOkunurVeAcikSaklanmaz() {
+        UserService s = ardaylaServis();
+        String kod = s.takeRecoveryCode();
+        assertTrue(kod.matches("([A-Z2-9]{4}-){3}[A-Z2-9]{4}"));
+        assertNull(s.takeRecoveryCode());
+        String hash = s.login("arda", "Sifre.12").getRecoveryHash();
+        assertFalse(hash.contains(kod) || hash.contains(kod.replace("-", "")));
+    }
+
+    @Test
+    void kurtarmaKoduylaSifreYenilenirVeKodTekKullanimlik() {
+        String kod = ardaylaServis().takeRecoveryCode();
+        // Yeni servis: kod program kapatılıp açıldıktan sonra da geçerli olmalı
+        UserService s = yeniServis();
+        String elleYazilan = " " + kod.replace("-", " ").toLowerCase(java.util.Locale.ROOT);
+        assertEquals(UserService.Result.PASSWORD_RESET,
+                s.resetPassword("Arda", elleYazilan, "Yeni.123", "Yeni.123"));
+        assertNull(s.login("arda", "Sifre.12"));
+        assertNotNull(s.login("arda", "Yeni.123"));
+        assertEquals(UserService.Result.INVALID_RECOVERY, s.resetPassword("arda", kod, "Baska.12", "Baska.12"));
+        String yeniKod = s.takeRecoveryCode();
+        assertNotEquals(kod, yeniKod);
+        assertEquals(UserService.Result.PASSWORD_RESET, s.resetPassword("arda", yeniKod, "Baska.12", "Baska.12"));
+    }
+
+    @Test
+    void hataliSifreYenilemeReddedilir() {
+        UserService s = ardaylaServis();
+        String kod = s.takeRecoveryCode();
+        assertEquals(UserService.Result.EMPTY_RESET_FIELDS, s.resetPassword("arda", " ", "Yeni.123", "Yeni.123"));
+        assertEquals(UserService.Result.INVALID_PASSWORD, s.resetPassword("arda", kod, "123456", "123456"));
+        assertEquals(UserService.Result.PASSWORD_MISMATCH, s.resetPassword("arda", kod, "Yeni.123", "Yeni.124"));
+        assertEquals(UserService.Result.INVALID_RECOVERY,
+                s.resetPassword("arda", "AAAA-AAAA-AAAA-AAAA", "Yeni.123", "Yeni.123"));
+        assertEquals(UserService.Result.INVALID_RECOVERY, s.resetPassword("yok", kod, "Yeni.123", "Yeni.123"));
+        assertNotNull(s.login("arda", "Sifre.12"));
+    }
+
+    @Test
+    void yeniKodIcinSifreGerekirVeEskiKodGecersizOlur() {
+        UserService s = ardaylaServis();
+        String eski = s.takeRecoveryCode();
+        assertEquals(UserService.Result.NOT_LOGGED_IN, s.createRecoveryCode("Sifre.12"));
+        s.login("arda", "Sifre.12");
+        assertEquals(UserService.Result.WRONG_PASSWORD, s.createRecoveryCode("yanlis"));
+        assertNull(s.takeRecoveryCode());
+        assertEquals(UserService.Result.RECOVERY_CREATED, s.createRecoveryCode("Sifre.12"));
+        assertEquals(UserService.Result.INVALID_RECOVERY, s.resetPassword("arda", eski, "Yeni.123", "Yeni.123"));
+    }
+
+    @Test
+    void koduOlmayanHesapKodlaAcilamaz() {
+        UserService s = ardaylaServis();
+        assertEquals(UserService.Result.INVALID_RECOVERY, s.resetPassword("deneme", "-", "Yeni.123", "Yeni.123"));
+    }
 }

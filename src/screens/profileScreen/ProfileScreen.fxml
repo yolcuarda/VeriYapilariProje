@@ -30,10 +30,14 @@
                         <TextField fx:id="nameField" style="-fx-font-size: 14px;" />
                         <Label text="E-posta" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                         <TextField fx:id="emailField" style="-fx-font-size: 14px;" />
-                        <Label text="Bölüm" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
-                        <TextField fx:id="departmentField" style="-fx-font-size: 14px;" />
-                        <Button onAction="#onSave" text="Kaydet"
-                                style="-fx-base: -primary; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
+                        <Label text="Büyük Hedef" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
+                        <TextField fx:id="bigGoalField" promptText="Örn. Yazılım mühendisi olmak" style="-fx-font-size: 14px; -fx-prompt-text-fill: -muted;" />
+                        <HBox spacing="8">
+                            <Button onAction="#onSave" text="Kaydet"
+                                    style="-fx-base: -primary; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
+                            <Button onAction="#onRecoveryCode" text="Kurtarma Kodu Al"
+                                    style="-fx-base: -inner; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
+                        </HBox>
                         <Label fx:id="messageLabel" style="-fx-font-size: 12px;" />
                     </VBox>
 
