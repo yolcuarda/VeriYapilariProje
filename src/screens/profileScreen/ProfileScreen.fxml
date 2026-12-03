@@ -26,6 +26,8 @@
                     <VBox spacing="8" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -card; -fx-background-radius: 14; -fx-padding: 16 18;">
                         <Label fx:id="avatarLabel" text="?"
                                style="-fx-background-color: -banner; -fx-background-radius: 36; -fx-min-width: 72; -fx-min-height: 72; -fx-max-width: 72; -fx-max-height: 72; -fx-alignment: center; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: white;" />
+
+                        <Label fx:id="usernameLabel" style="-fx-font-size: 13px; -fx-text-fill: -muted; -fx-padding: 0 0 6 0;" />
                         <Label text="Ad Soyad" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                         <TextField fx:id="nameField" style="-fx-font-size: 14px;" />
                         <Label text="E-posta" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
@@ -33,8 +35,13 @@
                         <Label text="Büyük Hedef" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                         <TextField fx:id="bigGoalField" promptText="Örn. Yazılım mühendisi olmak" style="-fx-font-size: 14px; -fx-prompt-text-fill: -muted;" />
                         <HBox spacing="8">
-                            <Button onAction="#onSave" text="Kaydet"
+
+                            <Button fx:id="editButton" onAction="#onEdit" text="Düzenle"
                                     style="-fx-base: -primary; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
+                            <Button fx:id="saveButton" onAction="#onSave" text="Kaydet"
+                                    style="-fx-base: -primary; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
+                            <Button fx:id="cancelButton" onAction="#onCancel" text="İptal"
+                                    style="-fx-base: -inner; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
                             <Button onAction="#onRecoveryCode" text="Kurtarma Kodu Al"
                                     style="-fx-base: -inner; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
                         </HBox>
