@@ -17,7 +17,8 @@ public class MyQueue<T> {
     private Node<T> rear;
     private int size;
 
-    public void enqueue(T item) {
+    // Sona eklenir ki sıra bozulmasın. Yeni eleman sayısını döndürür.
+    public int enqueue(T item) {
         Node<T> node = new Node<>(item);
         if (front == null) {
             front = node;
@@ -26,8 +27,10 @@ public class MyQueue<T> {
         }
         rear = node;
         size++;
+        return size;
     }
 
+    // Günün planı sırayla tüketilsin diye baştan çıkarır
     public T dequeue() {
         T data = peek();
         front = front.next;
@@ -46,10 +49,12 @@ public class MyQueue<T> {
         return front.data;
     }
 
+    // Planı gezen döngünün durma koşulu
     public boolean isEmpty() {
         return front == null;
     }
 
+    // Sayaç tutulur; her soruluşta düğümler tek tek sayılmaz
     public int size() {
         return size;
     }

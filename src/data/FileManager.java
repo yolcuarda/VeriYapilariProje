@@ -7,6 +7,7 @@ import models.StudySession;
 import models.Task;
 import models.TaskStatus;
 import models.User;
+import utils.TextUtils;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -19,9 +20,11 @@ import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+// Verileri program kapanınca kaybolmasın diye metin dosyalarında tutar.
+// Dosyaya sadece bu sınıf dokunur; biçim değişirse tek yer değişir.
 public class FileManager {
 
-    private static final String SEPARATOR = ";";
+    private static final char SEPARATOR = ';';
 
     private final Path usersFile;
     private final Path goalsFile;
@@ -49,7 +52,7 @@ public class FileManager {
         try (BufferedReader reader = Files.newBufferedReader(usersFile, StandardCharsets.UTF_8)) {
             String line;
             while ((line = reader.readLine()) != null) {
-                String[] p = line.split(SEPARATOR, -1);
+                String[] p = TextUtils.split(line, SEPARATOR);
                 // Kurtarma kodundan önceki kayıtlarda 5 alan vardı; atlanırsa o hesaplar silinmiş olurdu
                 if (p.length == 5 || p.length == 6) {
                     User user = new User(p[0], p[1], p[2], p[3], p[4]);
@@ -92,36 +95,41 @@ public class FileManager {
     }
 
     // Hedefleri, görevleri ve çalışma kayıtlarını okuyup sahiplerine bağlar
-    public void loadGoals(MyHashMap<String, User> users) {
+    // Okunan satır sayısını döndürür
+    public int loadGoals(MyHashMap<String, User> users) {
         // Satırlar sahibini id ile gösterir; map sayesinde sahip liste gezilmeden bulunur
         MyHashMap<Integer, Goal> goals = new MyHashMap<>();
         MyHashMap<Integer, Task> tasks = new MyHashMap<>();
 
-        readRows(goalsFile, 8, p -> {
+        int rows = readRows(goalsFile, 8, p -> {
             User owner = users.get(p[1]);
             if (owner != null) {
-                Goal goal = new Goal(Integer.parseInt(p[0]), unescape(p[2]), unescape(p[3]),
-                        LocalDate.parse(p[4]), LocalDate.parse(p[5]), Integer.parseInt(p[6]), Priority.valueOf(p[7]));
+                Goal goal = new Goal(TextUtils.parseInt(p[0]), unescape(p[2]), unescape(p[3]),
+                        LocalDate.parse(p[4]), LocalDate.parse(p[5]), TextUtils.parseInt(p[6]), Priority.valueOf(p[7]));
                 goals.put(goal.getId(), goal);
                 owner.getGoals().add(goal);
             }
+            return owner != null;
         });
-        readRows(tasksFile, 9, p -> {
-            Goal goal = goals.get(Integer.parseInt(p[1]));
+        rows += readRows(tasksFile, 9, p -> {
+            Goal goal = goals.get(TextUtils.parseInt(p[1]));
             if (goal != null) {
-                Task task = new Task(Integer.parseInt(p[0]), unescape(p[2]), unescape(p[3]), Priority.valueOf(p[4]),
+                Task task = new Task(TextUtils.parseInt(p[0]), unescape(p[2]), unescape(p[3]), Priority.valueOf(p[4]),
                         LocalDate.parse(p[5]), LocalTime.parse(p[6]), LocalTime.parse(p[7]), TaskStatus.valueOf(p[8]));
                 tasks.put(task.getId(), task);
                 goal.getTasks().add(task);
             }
+            return goal != null;
         });
-        readRows(sessionsFile, 4, p -> {
-            Task task = tasks.get(Integer.parseInt(p[0]));
+        rows += readRows(sessionsFile, 4, p -> {
+            Task task = tasks.get(TextUtils.parseInt(p[0]));
             if (task != null) {
                 task.getSessions().add(new StudySession(task, LocalDate.parse(p[1]),
-                        Integer.parseInt(p[2]), unescape(p[3])));
+                        TextUtils.parseInt(p[2]), unescape(p[3])));
             }
+            return task != null;
         });
+        return rows;
     }
 
     // Üç dosya birlikte yazılır ki silinen hedefin görevleri dosyada sahipsiz kalmasın
@@ -149,22 +157,27 @@ public class FileManager {
 
     // Üç dosyanın okuma döngüsü aynı olduğu için sadece satırın nasıl çevrileceği dışarıdan verilir
     private interface RowReader {
-        void read(String[] parts);
+        // Satırın sahibi bulunup eklendiyse true döndürür
+        boolean read(String[] parts);
     }
 
-    private static void readRows(Path file, int columns, RowReader reader) {
+    // Sahibine bağlanan satır sayısını döndürür
+    private static int readRows(Path file, int columns, RowReader reader) {
+        int count = 0;
         if (!Files.exists(file)) {
-            return;
+            return count;
         }
         try (BufferedReader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             String line;
             while ((line = in.readLine()) != null) {
-                String[] parts = line.split(SEPARATOR, -1);
+                String[] parts = TextUtils.split(line, SEPARATOR);
                 if (parts.length != columns) {
                     continue;
                 }
                 try {
-                    reader.read(parts);
+                    if (reader.read(parts)) {
+                        count++;
+                    }
                 } catch (IllegalArgumentException | DateTimeException e) {
                     // Bozuk bir satır yüzünden diğer kayıtlar kaybolmasın diye sadece o satır atlanır
                 }
@@ -172,18 +185,21 @@ public class FileManager {
         } catch (IOException e) {
             throw new RuntimeException(file.getFileName() + " okunamadı", e);
         }
+        return count;
     }
 
-    private static void row(StringBuilder sb, Object... values) {
+    // Üç dosyanın sütun sayısı farklı olduğu için değişken sayıda değer alır
+    private static StringBuilder row(StringBuilder sb, Object... values) {
         for (int i = 0; i < values.length; i++) {
             if (i > 0) {
                 sb.append(SEPARATOR);
             }
             sb.append(values[i]);
         }
-        sb.append(System.lineSeparator());
+        return sb.append(System.lineSeparator());
     }
 
+    // Hata fırlatmak yerine false döner ki servis değişikliği geri alabilsin
     private static boolean write(Path file, StringBuilder content) {
         try {
             if (file.getParent() != null) {
@@ -201,9 +217,21 @@ public class FileManager {
         if (text == null) {
             return "";
         }
-        return text.replace("\\", "\\\\").replace("\r", "").replace("\n", "\\n").replace(SEPARATOR, " ");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\\') {
+                sb.append("\\\\");
+            } else if (c == '\n') {
+                sb.append("\\n");
+            } else if (c != '\r') {
+                sb.append(c == SEPARATOR ? ' ' : c);
+            }
+        }
+        return sb.toString();
     }
 
+    // escape'in tersi: dosyadaki \n yazısı yeniden satır sonu olur
     private static String unescape(String text) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < text.length(); i++) {
@@ -220,6 +248,9 @@ public class FileManager {
 
     // Ayraç ve satır sonu karakterleri dosyayı bozmasın
     private static String clean(String text) {
-        return text == null ? "" : text.replace(SEPARATOR, " ").replace("\n", " ").replace("\r", " ");
+        if (text == null) {
+            return "";
+        }
+        return TextUtils.replace(TextUtils.replace(TextUtils.replace(text, SEPARATOR, ' '), '\n', ' '), '\r', ' ');
     }
 }

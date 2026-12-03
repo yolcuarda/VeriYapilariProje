@@ -19,7 +19,8 @@ public class MyPriorityQueue<T extends Comparable<? super T>> {
         heap = newArray(DEFAULT_CAPACITY);
     }
 
-    public void insert(T item) {
+    // Sona konup yukarı taşınır; dizinin tamamı sıralanmaz. Yeni eleman sayısını döndürür.
+    public int insert(T item) {
         if (item == null) {
             throw new IllegalArgumentException("Eleman null olamaz");
         }
@@ -29,8 +30,10 @@ public class MyPriorityQueue<T extends Comparable<? super T>> {
         heap[size] = item;
         siftUp(size);
         size++;
+        return size;
     }
 
+    // En acil eleman hep köktedir, bu yüzden arama yapılmaz: O(1)
     public T peek() {
         if (isEmpty()) {
             throw new RuntimeException("Öncelik Kuyruğu Boş");
@@ -48,6 +51,7 @@ public class MyPriorityQueue<T extends Comparable<? super T>> {
         return top;
     }
 
+    // peek ve poll boşken hata fırlattığı için önce bu sorulur
     public boolean isEmpty() {
         return size == 0;
     }
@@ -56,44 +60,48 @@ public class MyPriorityQueue<T extends Comparable<? super T>> {
         return size;
     }
 
-    // i'nin ebeveyni (i - 1) / 2
-    private void siftUp(int i) {
+    // i'nin ebeveyni (i - 1) / 2. Elemanın yerleştiği sırayı döndürür.
+    private int siftUp(int i) {
         while (i > 0) {
             int parent = (i - 1) / 2;
             if (heap[i].compareTo(heap[parent]) >= 0) {
-                return;
+                return i;
             }
-            swap(i, parent);
-            i = parent;
+            i = swap(i, parent);
         }
+        return i;
     }
 
-    // i'nin çocukları 2i + 1 ve 2i + 2
-    private void siftDown(int i) {
+    // i'nin çocukları 2i + 1 ve 2i + 2. Küçük çocukla yer değişir ki heap kuralı bozulmasın.
+    private int siftDown(int i) {
         while (2 * i + 1 < size) {
             int child = 2 * i + 1;
             if (child + 1 < size && heap[child + 1].compareTo(heap[child]) < 0) {
                 child++;
             }
             if (heap[i].compareTo(heap[child]) <= 0) {
-                return;
+                return i;
             }
-            swap(i, child);
-            i = child;
+            i = swap(i, child);
         }
+        return i;
     }
 
-    private void swap(int i, int j) {
+    // Elemanın yeni sırasını döndürür, taşıma döngüsü oradan devam eder
+    private int swap(int i, int j) {
         T temp = heap[i];
         heap[i] = heap[j];
         heap[j] = temp;
+        return j;
     }
 
-    private void grow() {
+    // İki katına çıkarılır; birer birer büyüseydi her eklemede kopyalama gerekirdi
+    private int grow() {
         T[] bigger = newArray(heap.length * 2);
         for (int i = 0; i < size; i++) {
             bigger[i] = heap[i];
         }
         heap = bigger;
+        return heap.length;
     }
 }

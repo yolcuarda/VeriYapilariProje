@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+// "Bugün ne çalışacağım?" sorusunu cevaplar. Plan saklanmaz, görevler değişince hep güncel kalır.
 public class StudyPlanService {
 
     private static StudyPlanService instance;
@@ -20,6 +21,7 @@ public class StudyPlanService {
         this.goalService = goalService;
     }
 
+    // Tüm ekranlar aynı hedef verisini görsün diye tek nesne
     public static StudyPlanService getInstance() {
         if (instance == null) {
             instance = new StudyPlanService(GoalService.getInstance());

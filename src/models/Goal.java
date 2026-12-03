@@ -4,6 +4,7 @@ import datastructures.MyLinkedList;
 
 import java.time.LocalDate;
 
+// Ulaşılmak istenen büyük hedef. Sadece veri tutar; hesap ve kontrol servislerdedir.
 public class Goal {
 
     private final int id;
@@ -52,22 +53,35 @@ public class Goal {
         return tasks;
     }
 
-    public void setTitle(String title) {
+    // Setter'lar eski değeri döndürür; kayıt başarısız olursa geri dönmek kolay olur
+    public String setTitle(String title) {
+        String old = this.title;
         this.title = title;
+        return old;
     }
-    public void setDescription(String description) {
+    public String setDescription(String description) {
+        String old = this.description;
         this.description = description;
+        return old;
     }
-    public void setStartDate(LocalDate startDate) {
+    public LocalDate setStartDate(LocalDate startDate) {
+        LocalDate old = this.startDate;
         this.startDate = startDate;
+        return old;
     }
-    public void setEndDate(LocalDate endDate) {
+    public LocalDate setEndDate(LocalDate endDate) {
+        LocalDate old = this.endDate;
         this.endDate = endDate;
+        return old;
     }
-    public void setTargetMinutes(int targetMinutes) {
+    public int setTargetMinutes(int targetMinutes) {
+        int old = this.targetMinutes;
         this.targetMinutes = targetMinutes;
+        return old;
     }
-    public void setPriority(Priority priority) {
+    public Priority setPriority(Priority priority) {
+        Priority old = this.priority;
         this.priority = priority;
+        return old;
     }
 }

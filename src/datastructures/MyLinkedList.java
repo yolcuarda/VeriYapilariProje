@@ -21,7 +21,8 @@ public class MyLinkedList<T> implements Iterable<T> {
     private Node<T> tail;
     private int size;
 
-    public void add(T item) {
+    // Yeni eleman sayısını döndürür
+    public int add(T item) {
         Node<T> node = new Node<>(item);
         if (head == null) {
             head = node;
@@ -30,16 +31,16 @@ public class MyLinkedList<T> implements Iterable<T> {
         }
         tail = node;
         size++;
+        return size;
     }
 
     // Geri al işleminde silinen eleman eski yerine dönebilsin diye araya ekleme var
-    public void add(int index, T item) {
+    public int add(int index, T item) {
         if (index < 0 || index > size) {
             throw new IndexOutOfBoundsException("Geçersiz sıra: " + index);
         }
         if (index == size) {
-            add(item);
-            return;
+            return add(item);
         }
         Node<T> node = new Node<>(item);
         if (index == 0) {
@@ -51,6 +52,7 @@ public class MyLinkedList<T> implements Iterable<T> {
             prev.next = node;
         }
         size++;
+        return size;
     }
 
     // Eleman bulunup silindiyse true döndürür
@@ -74,6 +76,7 @@ public class MyLinkedList<T> implements Iterable<T> {
         return false;
     }
 
+    // Sıra numarasıyla erişim düğümleri gezer: O(n); tüm liste için for-each daha hızlıdır
     public T get(int index) {
         if (index < 0 || index >= size) {
             throw new IndexOutOfBoundsException("Geçersiz sıra: " + index);
@@ -93,10 +96,12 @@ public class MyLinkedList<T> implements Iterable<T> {
         return -1;
     }
 
+    // Arama indexOf'ta bir kez yazıldı, burada tekrarlanmadı
     public boolean contains(T item) {
         return indexOf(item) >= 0;
     }
 
+    // Sayaç tutulur; her soruluşta düğümler tek tek sayılmaz
     public int size() {
         return size;
     }
@@ -105,6 +110,7 @@ public class MyLinkedList<T> implements Iterable<T> {
         return size == 0;
     }
 
+    // get(i) ile gezmek O(n²) olurdu; iterator kaldığı düğümü hatırlar
     @Override
     public Iterator<T> iterator() {
         return new Iterator<T>() {
@@ -127,6 +133,7 @@ public class MyLinkedList<T> implements Iterable<T> {
         };
     }
 
+    // get ve araya ekleme aynı yürüyüşü yaptığı için ortak
     private Node<T> nodeAt(int index) {
         Node<T> n = head;
         for (int i = 0; i < index; i++) {
@@ -135,6 +142,7 @@ public class MyLinkedList<T> implements Iterable<T> {
         return n;
     }
 
+    // null elemanda equals çağrılıp hata çıkmasın diye
     private static boolean same(Object a, Object b) {
         return a == null ? b == null : a.equals(b);
     }

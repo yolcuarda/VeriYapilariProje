@@ -2,6 +2,8 @@ package datastructures;
 
 import java.util.function.BiConsumer;
 
+// Kullanıcı adından kullanıcıya listeyi gezmeden, ortalama O(1) ulaşmak için seçildi.
+// Aynı kutuya düşen anahtarlar bağlı düğümle zincirlenir.
 public class MyHashMap<K, V> {
 
     private static class Node<K, V> {
@@ -26,7 +28,7 @@ public class MyHashMap<K, V> {
         buckets = (Node<K, V>[]) new Node[DEFAULT_CAPACITY];
     }
 
-    // Anahtarın hangi kutuya gideceğini hesaplar
+    // Anahtarın hangi kutuya gideceğini hesaplar; & işlemi negatif hashCode'u pozitif yapar
     private int indexOf(K key, int length) {
         return (key.hashCode() & 0x7fffffff) % length;
     }
@@ -54,6 +56,7 @@ public class MyHashMap<K, V> {
         return null;
     }
 
+    // Sadece anahtarın kutusuna bakılır, diğer kutulara hiç girilmez
     public V get(K key) {
         if (key == null) return null;
         for (Node<K, V> n = buckets[indexOf(key, buckets.length)]; n != null; n = n.next) {
@@ -64,6 +67,7 @@ public class MyHashMap<K, V> {
         return null;
     }
 
+    // get null dönünce "anahtar yok" mu "değer null" mı belli olmadığı için ayrı
     public boolean containsKey(K key) {
         if (key == null) return false;
         for (Node<K, V> n = buckets[indexOf(key, buckets.length)]; n != null; n = n.next) {
@@ -94,6 +98,7 @@ public class MyHashMap<K, V> {
         return null;
     }
 
+    // Sayaç tutulur; resize zamanı da buna göre belirlenir
     public int size() {
         return size;
     }
@@ -102,18 +107,19 @@ public class MyHashMap<K, V> {
         return size == 0;
     }
 
-    // Tüm anahtar-değer çiftlerini gezer
-    public void forEach(BiConsumer<K, V> action) {
+    // Kutular dışarı açılmadan tüm çiftler gezilsin diye. Gezilen çift sayısını döndürür.
+    public int forEach(BiConsumer<K, V> action) {
         for (Node<K, V> head : buckets) {
             for (Node<K, V> n = head; n != null; n = n.next) {
                 action.accept(n.key, n.value);
             }
         }
+        return size;
     }
 
-    // Kutular dolunca dizi iki katına çıkar
+    // Kutular dolunca dizi iki katına çıkar ki zincirler uzayıp arama yavaşlamasın. Yeni kutu sayısını döndürür.
     @SuppressWarnings("unchecked")
-    private void resize() {
+    private int resize() {
         Node<K, V>[] old = buckets;
         buckets = (Node<K, V>[]) new Node[old.length * 2];
         for (Node<K, V> head : old) {
@@ -126,5 +132,6 @@ public class MyHashMap<K, V> {
                 n = next;
             }
         }
+        return buckets.length;
     }
 }

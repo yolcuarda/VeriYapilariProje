@@ -9,10 +9,12 @@ import models.Task;
 import models.TaskStatus;
 import models.User;
 import utils.DateUtils;
+import utils.TextUtils;
 import utils.Validator;
 
 import java.time.LocalDate;
 
+// Hedeflerin kuralları burada durur; ekran yanlış veri gönderse de kayıt bozulmaz
 public class GoalService {
 
     // Servis mesaj kutusu açmaz; sonucu döndürür, nasıl gösterileceğine ekran karar verir
@@ -94,14 +96,17 @@ public class GoalService {
         return user.getGoals();
     }
 
-    private static void updateOverdue(Task task, LocalDate today) {
+    // Gecikme tarihe bağlıdır, kullanıcı bir şey yapmasa da değişir. Durum değiştiyse true döndürür.
+    private static boolean updateOverdue(Task task, LocalDate today) {
         boolean overdue = DateUtils.isOverdue(task.getDueDate(), today);
         if (overdue && task.getStatus() != TaskStatus.TAMAMLANDI) {
-            task.setStatus(TaskStatus.GECIKTI);
+            return task.setStatus(TaskStatus.GECIKTI) != TaskStatus.GECIKTI;
         } else if (!overdue && task.getStatus() == TaskStatus.GECIKTI) {
             // Son tarihi ileri alınan görev artık gecikmiş sayılmaz
             task.setStatus(TaskStatus.BEKLIYOR);
+            return true;
         }
+        return false;
     }
 
     // Aynı isimli hedef eklenemediği için isim tek bir hedefi gösterir; yoksa null döndürür
@@ -110,13 +115,14 @@ public class GoalService {
             return null;
         }
         for (Goal goal : listGoals()) {
-            if (goal.getTitle().equalsIgnoreCase(title.trim())) {
+            if (TextUtils.equalsIgnoreCase(goal.getTitle(), TextUtils.trim(title))) {
                 return goal;
             }
         }
         return null;
     }
 
+    // Önce listeye eklenir, dosyaya yazılamazsa çıkarılır; ekran ile dosya hep aynı kalır
     public Result addGoal(String title, String description, LocalDate startDate, LocalDate endDate,
                           int targetMinutes, Priority priority) {
         Result check = validate(null, title, description, startDate, endDate, targetMinutes, priority);
@@ -124,7 +130,7 @@ public class GoalService {
             return check;
         }
         MyLinkedList<Goal> goals = listGoals();
-        Goal goal = new Goal(lastGoalId + 1, title.trim(), text(description),
+        Goal goal = new Goal(lastGoalId + 1, TextUtils.trim(title), text(description),
                 startDate, endDate, targetMinutes, priority);
         goals.add(goal);
         if (!save()) {
@@ -135,6 +141,7 @@ public class GoalService {
         return Result.SUCCESS;
     }
 
+    // Yeni nesne yerine aynı hedef değişir, böylece görevleri ve sırası korunur
     public Result updateGoal(Goal goal, String title, String description, LocalDate startDate, LocalDate endDate,
                              int targetMinutes, Priority priority) {
         if (!listGoals().contains(goal)) {
@@ -150,7 +157,7 @@ public class GoalService {
         // Kayıt başarısız olursa geri dönebilmek için eski hâl saklanır
         Goal old = new Goal(goal.getId(), goal.getTitle(), goal.getDescription(), goal.getStartDate(),
                 goal.getEndDate(), goal.getTargetMinutes(), goal.getPriority());
-        fill(goal, title.trim(), text(description), startDate, endDate, targetMinutes, priority);
+        fill(goal, TextUtils.trim(title), text(description), startDate, endDate, targetMinutes, priority);
         if (!save()) {
             fill(goal, old.getTitle(), old.getDescription(), old.getStartDate(), old.getEndDate(),
                     old.getTargetMinutes(), old.getPriority());
@@ -207,7 +214,8 @@ public class GoalService {
         return same != null && same != self ? Result.DUPLICATE_TITLE : Result.SUCCESS;
     }
 
-    private static void fill(Goal goal, String title, String description, LocalDate startDate, LocalDate endDate,
+    // Güncelleme ve geri dönüş aynı alanları yazdığı için ortak
+    private static Goal fill(Goal goal, String title, String description, LocalDate startDate, LocalDate endDate,
                              int targetMinutes, Priority priority) {
         goal.setTitle(title);
         goal.setDescription(description);
@@ -215,14 +223,17 @@ public class GoalService {
         goal.setEndDate(endDate);
         goal.setTargetMinutes(targetMinutes);
         goal.setPriority(priority);
+        return goal;
     }
 
     // Aşağıdakiler public değil: sadece diğer servisler kullanır, ekranlar göremez
 
+    // Boş bırakılan açıklama null gelebilir; dosyaya "null" yazılmasın
     static String text(String value) {
-        return value == null ? "" : value.trim();
+        return value == null ? "" : TextUtils.trim(value);
     }
 
+    // Sayaç burada durur, çünkü en büyük id dosya okunurken bulunur
     int nextTaskId() {
         return ++lastTaskId;
     }
@@ -232,6 +243,7 @@ public class GoalService {
         return fileManager.saveGoals(userService.getUsers());
     }
 
+    // TaskService geri alma yığınını kullanıcıya göre ayırabilsin diye
     User currentUser() {
         return userService.getCurrentUser();
     }

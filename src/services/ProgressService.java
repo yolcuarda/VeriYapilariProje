@@ -22,6 +22,7 @@ public class ProgressService {
         this.goalService = goalService;
     }
 
+    // Tüm ekranlar aynı hedef verisini görsün diye tek nesne
     public static ProgressService getInstance() {
         if (instance == null) {
             instance = new ProgressService(GoalService.getInstance());
@@ -57,6 +58,7 @@ public class ProgressService {
         return percent(getCompletedTaskCount(), total);
     }
 
+    // Profil ve genel yüzde aynı sayıyı kullansın diye ayrı metot
     public int getCompletedTaskCount() {
         int completed = 0;
         for (Goal goal : goalService.listGoals()) {
@@ -76,6 +78,7 @@ public class ProgressService {
         return minutes;
     }
 
+    // Hedef bazlı hesabı kullanır, oturumlar ikinci kez gezilerek yazılmaz
     public int getTotalMinutes() {
         int minutes = 0;
         for (Goal goal : goalService.listGoals()) {
@@ -84,6 +87,7 @@ public class ProgressService {
         return minutes;
     }
 
+    // Sayı yerine liste döner ki ekran hangi görevlerin geciktiğini de gösterebilsin
     public MyLinkedList<Task> getOverdueTasks() {
         MyLinkedList<Task> overdue = new MyLinkedList<>();
         for (Goal goal : goalService.listGoals()) {
@@ -140,6 +144,7 @@ public class ProgressService {
         return streak;
     }
 
+    // Başkasının görevine çalışma süresi yazılamasın
     private boolean isMine(Task task) {
         for (Goal goal : goalService.listGoals()) {
             if (goal.getTasks().contains(task)) {
@@ -149,6 +154,7 @@ public class ProgressService {
         return false;
     }
 
+    // Hedef ve genel ilerleme aynı sayımı kullandığı için ortak
     private static int countCompleted(Goal goal) {
         int completed = 0;
         for (Task task : goal.getTasks()) {
@@ -159,6 +165,7 @@ public class ProgressService {
         return completed;
     }
 
+    // Görevsiz hedefte sıfıra bölme hatası çıkmasın
     private static int percent(int part, int total) {
         return total == 0 ? 0 : part * 100 / total;
     }

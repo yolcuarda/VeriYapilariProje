@@ -3,6 +3,7 @@ package utils;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
+// Kurallar tek yerde durur ki ekran ve servis aynı kontrolü yapsın
 public class Validator {
 
     public static final int MIN_PASSWORD_LENGTH = 6;
@@ -11,8 +12,15 @@ public class Validator {
     private Validator() {
     }
 
+    // Sadece boşluk yazılmış alan da boş sayılır
     public static boolean isNotBlank(String text) {
-        return text != null && !text.isBlank();
+        if (text == null) return false;
+        for (int i = 0; i < text.length(); i++) {
+            if (!Character.isWhitespace(text.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Uzunluk tek başına yetmez: "123456" gibi kolay tahmin edilen şifreler elensin
@@ -41,6 +49,7 @@ public class Validator {
         return Character.isLetter(c) || c == ' ' || c == '-' || c == '\'' || c == '.';
     }
 
+    // En az bir harf aranır, yoksa " . " gibi yazılar ad sayılırdı
     public static boolean isValidName(String name) {
         if (name == null) return false;
         boolean hasLetter = false;
@@ -56,6 +65,7 @@ public class Validator {
         return hasLetter;
     }
 
+    // Aynı gün başlayıp biten hedef de geçerlidir
     public static boolean isValidDateRange(LocalDate start, LocalDate end) {
         return start != null && end != null && !start.isAfter(end);
     }
@@ -65,10 +75,12 @@ public class Validator {
         return !date.isBefore(start) && !date.isAfter(end);
     }
 
+    // Sıfır dakikalık çalışma veya hedef anlamsız olduğu için 0 da reddedilir
     public static boolean isPositive(int value) {
         return value > 0;
     }
 
+    // Ekran hata yakalamakla uğraşmasın, sadece evet/hayır alsın diye
     public static boolean isValidDate(String text) {
         if (text == null) return false;
         try {
@@ -81,12 +93,6 @@ public class Validator {
 
     // Dosyada ayraç olarak kullanılan ';' karakteri var mı?
     public static boolean containsSeparator(String text) {
-        if (text == null) return false;
-        for (int i = 0; i < text.length(); i++) {
-            if (text.charAt(i) == SEPARATOR) {
-                return true;
-            }
-        }
-        return false;
+        return text != null && TextUtils.contains(text, SEPARATOR);
     }
 }
