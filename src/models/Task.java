@@ -65,26 +65,41 @@ public class Task implements Comparable<Task> {
         return (int) Duration.between(startTime, endTime).toMinutes();
     }
 
-    public void setTitle(String title) {
+    // Setter'lar eski değeri döndürür; kayıt başarısız olursa geri dönmek kolay olur
+    public String setTitle(String title) {
+        String old = this.title;
         this.title = title;
+        return old;
     }
-    public void setDescription(String description) {
+    public String setDescription(String description) {
+        String old = this.description;
         this.description = description;
+        return old;
     }
-    public void setPriority(Priority priority) {
+    public Priority setPriority(Priority priority) {
+        Priority old = this.priority;
         this.priority = priority;
+        return old;
     }
-    public void setDueDate(LocalDate dueDate) {
+    public LocalDate setDueDate(LocalDate dueDate) {
+        LocalDate old = this.dueDate;
         this.dueDate = dueDate;
+        return old;
     }
-    public void setStartTime(LocalTime startTime) {
+    public LocalTime setStartTime(LocalTime startTime) {
+        LocalTime old = this.startTime;
         this.startTime = startTime;
+        return old;
     }
-    public void setEndTime(LocalTime endTime) {
+    public LocalTime setEndTime(LocalTime endTime) {
+        LocalTime old = this.endTime;
         this.endTime = endTime;
+        return old;
     }
-    public void setStatus(TaskStatus status) {
+    public TaskStatus setStatus(TaskStatus status) {
+        TaskStatus old = this.status;
         this.status = status;
+        return old;
     }
 
     // Kuyruk min-heap olduğu için öncelik ters kıyaslanır: ACIL "en küçük" sayılır ve ilk çıkar.

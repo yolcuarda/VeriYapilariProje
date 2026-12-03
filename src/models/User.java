@@ -2,6 +2,7 @@ package models;
 
 import datastructures.MyLinkedList;
 
+// Kullanıcının kimlik kartı. Sadece veri tutar; giriş ve kayıt kuralları UserService'tedir.
 public class User {
 
     private final String username;
@@ -46,7 +47,7 @@ public class User {
         return goals;
     }
 
-    // Setter'lar eski değeri döndürür
+    // Setter'lar eski değeri döndürür; kayıt başarısız olursa geri dönmek kolay olur
     public String setPasswordHash(String passwordHash) {
         String old = this.passwordHash;
         this.passwordHash = passwordHash;

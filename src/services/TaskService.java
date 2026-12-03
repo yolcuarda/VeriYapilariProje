@@ -9,11 +9,13 @@ import models.Priority;
 import models.Task;
 import models.TaskStatus;
 import models.User;
+import utils.TextUtils;
 import utils.Validator;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+// Görev işlemleri ve geri alma burada toplanır ki her değişiklik aynı yoldan kaydedilsin
 public class TaskService {
 
     public enum Result {
@@ -66,6 +68,7 @@ public class TaskService {
         this.goalService = goalService;
     }
 
+    // Tüm ekranlar aynı geri alma geçmişini kullansın diye tek nesne
     public static TaskService getInstance() {
         if (instance == null) {
             instance = new TaskService(GoalService.getInstance());
@@ -73,6 +76,7 @@ public class TaskService {
         return instance;
     }
 
+    // Ekleme yığına girmez; geri al yalnızca silme ve değiştirmeyi kurtarmak içindir
     public Result addTask(Goal goal, String title, String description, Priority priority, LocalDate dueDate,
                           LocalTime startTime, LocalTime endTime) {
         if (!goalService.listGoals().contains(goal)) {
@@ -86,7 +90,7 @@ public class TaskService {
         if (check != Result.SUCCESS) {
             return check;
         }
-        Task task = new Task(goalService.nextTaskId(), title.trim(), GoalService.text(description), priority,
+        Task task = new Task(goalService.nextTaskId(), TextUtils.trim(title), GoalService.text(description), priority,
                 dueDate, startTime, endTime, TaskStatus.BEKLIYOR);
         goal.getTasks().add(task);
         if (!goalService.save()) {
@@ -114,7 +118,7 @@ public class TaskService {
         // Aynı nesne değiştiği için eski ve yeni hâl ayrı kopyalarda saklanır
         Task before = new Task(task.getId(), task.getTitle(), task.getDescription(), task.getPriority(),
                 task.getDueDate(), task.getStartTime(), task.getEndTime(), task.getStatus());
-        Task after = new Task(task.getId(), title.trim(), GoalService.text(description), priority,
+        Task after = new Task(task.getId(), TextUtils.trim(title), GoalService.text(description), priority,
                 dueDate, startTime, endTime, task.getStatus());
         int index = oldGoal.getTasks().indexOf(task);
 
@@ -133,6 +137,7 @@ public class TaskService {
         }));
     }
 
+    // Yanlışlıkla tamamlandı işaretlenen görev de geri alınabilsin diye Change ile yapılır
     public Result setStatus(Task task, TaskStatus status) {
         Goal goal = findGoalOf(task);
         if (goal == null || status == null) {
@@ -142,6 +147,7 @@ public class TaskService {
         return perform(new Change(goal, goal, () -> task.setStatus(status), () -> task.setStatus(old)));
     }
 
+    // Görevin sırası saklanır, geri alınınca listede eski yerine döner
     public Result deleteTask(Task task) {
         Goal goal = findGoalOf(task);
         if (goal == null) {
@@ -213,6 +219,7 @@ public class TaskService {
         return null;
     }
 
+    // Uygula, kaydet, yığına koy adımları tek yerde; kaydedilemeyen işlem yığına girmez
     private Result perform(Change change) {
         change.apply.run();
         if (!goalService.save()) {
@@ -223,6 +230,7 @@ public class TaskService {
         return Result.SUCCESS;
     }
 
+    // Yığın ilk işlemde oluşur, hiç değişiklik yapmayan kullanıcı için yer tutulmaz
     private MyStack<Change> historyOf(User user) {
         MyStack<Change> stack = history.get(user.getUsername());
         if (stack == null) {
@@ -232,6 +240,7 @@ public class TaskService {
         return stack;
     }
 
+    // Ekleme ve düzenleme aynı kurallara uysun diye ortak
     private static Result validate(String title, String description, Priority priority, LocalDate dueDate,
                                    LocalTime startTime, LocalTime endTime) {
         if (!Validator.isNotBlank(title) || priority == null || dueDate == null
@@ -253,7 +262,8 @@ public class TaskService {
         return dueDate.isBefore(LocalDate.now()) && !dueDate.equals(oldDate) ? Result.PAST_DATE : Result.SUCCESS;
     }
 
-    private static void copy(Task source, Task target) {
+    // Nesne değiştirilmez, alanları kopyalanır; listeler aynı görevi göstermeye devam eder
+    private static Task copy(Task source, Task target) {
         target.setTitle(source.getTitle());
         target.setDescription(source.getDescription());
         target.setPriority(source.getPriority());
@@ -261,11 +271,13 @@ public class TaskService {
         target.setStartTime(source.getStartTime());
         target.setEndTime(source.getEndTime());
         target.setStatus(source.getStatus());
+        return target;
     }
 
-    // Liste bu arada kısalmış olabilir; eski sıra artık yoksa görev sona eklenir
-    private static void putBack(Goal goal, int index, Task task) {
+    // Liste bu arada kısalmış olabilir; eski sıra artık yoksa görev sona eklenir.
+    // Listenin yeni boyunu döndürür.
+    private static int putBack(Goal goal, int index, Task task) {
         MyLinkedList<Task> tasks = goal.getTasks();
-        tasks.add(index < tasks.size() ? index : tasks.size(), task);
+        return tasks.add(index < tasks.size() ? index : tasks.size(), task);
     }
 }

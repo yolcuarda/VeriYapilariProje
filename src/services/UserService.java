@@ -4,6 +4,7 @@ import data.FileManager;
 import data.mockData.MockData;
 import datastructures.MyHashMap;
 import models.User;
+import utils.TextUtils;
 import utils.Validator;
 
 import java.nio.charset.StandardCharsets;
@@ -11,8 +12,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.HexFormat;
-import java.util.Locale;
 
+// Kayıt, giriş ve profil kuralları burada durur; ekranlar şifreye ve dosyaya dokunmaz
 public class UserService {
 
     public enum Result {
@@ -74,6 +75,7 @@ public class UserService {
         return instance;
     }
 
+    // Ekran da kontrol eder; burada tekrar edilmesi hatalı kaydı kesin olarak önler
     public Result register(String username, String fullName, String email, String bigGoal,
                            String password, String passwordAgain) {
         if (!Validator.isNotBlank(username) || !Validator.isNotBlank(fullName) || !Validator.isNotBlank(password)) {
@@ -83,10 +85,10 @@ public class UserService {
                 || Validator.containsSeparator(email) || Validator.containsSeparator(bigGoal)) {
             return Result.INVALID_CHARACTER;
         }
-        if (!Validator.isValidName(fullName.trim())) {
+        if (!Validator.isValidName(TextUtils.trim(fullName))) {
             return Result.INVALID_NAME;
         }
-        if (Validator.isNotBlank(email) && !email.contains("@")) {
+        if (Validator.isNotBlank(email) && !TextUtils.contains(email, '@')) {
             return Result.INVALID_EMAIL;
         }
         if (!Validator.isValidPassword(password)) {
@@ -95,13 +97,13 @@ public class UserService {
         if (!password.equals(passwordAgain)) {
             return Result.PASSWORD_MISMATCH;
         }
-        String key = username.trim().toLowerCase();
+        String key = TextUtils.toLower(TextUtils.trim(username));
         if (users.containsKey(key)) {
             return Result.USERNAME_TAKEN;
         }
 
-        User user = new User(key, hashPassword(password), fullName.trim(),
-                email == null ? "" : email.trim(), bigGoal == null ? "" : bigGoal.trim());
+        User user = new User(key, hashPassword(password), TextUtils.trim(fullName),
+                email == null ? "" : TextUtils.trim(email), bigGoal == null ? "" : TextUtils.trim(bigGoal));
         String code = generateCode();
         user.setRecoveryHash(hashPassword(normalizeCode(code)));
         users.put(key, user);
@@ -124,7 +126,7 @@ public class UserService {
         if (!password.equals(passwordAgain)) {
             return Result.PASSWORD_MISMATCH;
         }
-        User user = users.get(username.trim().toLowerCase());
+        User user = users.get(TextUtils.toLower(TextUtils.trim(username)));
         if (user == null || !checkPassword(normalizeCode(code), user.getRecoveryHash())) {
             return Result.INVALID_RECOVERY;
         }
@@ -155,6 +157,7 @@ public class UserService {
         return code;
     }
 
+    // Kod yenilenince eskisi geçersiz olur; dosyaya yazılamazsa eski kod çalışmaya devam eder
     private boolean renewRecoveryCode(User user) {
         String code = generateCode();
         String oldHash = user.setRecoveryHash(hashPassword(normalizeCode(code)));
@@ -171,7 +174,7 @@ public class UserService {
         if (!Validator.isNotBlank(username) || password == null) {
             return null;
         }
-        User user = users.get(username.trim().toLowerCase());
+        User user = users.get(TextUtils.toLower(TextUtils.trim(username)));
         if (user == null || !checkPassword(password, user.getPasswordHash())) {
             return null;
         }
@@ -191,15 +194,15 @@ public class UserService {
                 || Validator.containsSeparator(bigGoal)) {
             return Result.INVALID_CHARACTER;
         }
-        if (!Validator.isValidName(fullName.trim())) {
+        if (!Validator.isValidName(TextUtils.trim(fullName))) {
             return Result.INVALID_NAME;
         }
-        if (Validator.isNotBlank(email) && !email.contains("@")) {
+        if (Validator.isNotBlank(email) && !TextUtils.contains(email, '@')) {
             return Result.INVALID_EMAIL;
         }
-        String oldName = currentUser.setFullName(fullName.trim());
-        String oldEmail = currentUser.setEmail(email == null ? "" : email.trim());
-        String oldBigGoal = currentUser.setBigGoal(bigGoal == null ? "" : bigGoal.trim());
+        String oldName = currentUser.setFullName(TextUtils.trim(fullName));
+        String oldEmail = currentUser.setEmail(email == null ? "" : TextUtils.trim(email));
+        String oldBigGoal = currentUser.setBigGoal(bigGoal == null ? "" : TextUtils.trim(bigGoal));
         if (!fileManager.saveUsers(users)) {
             // Dosyaya yazılamayan değişiklik ekranda da kalmasın
             currentUser.setFullName(oldName);
@@ -226,8 +229,9 @@ public class UserService {
         return currentUser;
     }
 
+    // Kullanıcı formu doldururken, kaydetmeden önce uyarılabilsin diye
     public boolean isUsernameTaken(String username) {
-        return Validator.isNotBlank(username) && users.containsKey(username.trim().toLowerCase());
+        return Validator.isNotBlank(username) && users.containsKey(TextUtils.toLower(TextUtils.trim(username)));
     }
 
     // Örnek: "K7QM-2XPA-9RTD-HW4E"
@@ -245,7 +249,7 @@ public class UserService {
 
     // Küçük harf, boşluk veya eksik tire yüzünden doğru kod reddedilmesin
     private static String normalizeCode(String code) {
-        String upper = code.toUpperCase(Locale.ROOT);
+        String upper = TextUtils.toUpperAscii(code);
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < upper.length(); i++) {
             if (Character.isLetterOrDigit(upper.charAt(i))) {
@@ -263,21 +267,23 @@ public class UserService {
         return hex.formatHex(salt) + ":" + hex.formatHex(sha256(salt, password));
     }
 
+    // Hash geri çözülemez; girilen şifre aynı tuzla yeniden hash'lenip karşılaştırılır
     private static boolean checkPassword(String password, String stored) {
-        if (stored == null || !stored.contains(":")) {
+        int colon = stored == null ? -1 : TextUtils.indexOf(stored, ':');
+        if (colon < 0) {
             return false;
         }
-        String[] parts = stored.split(":", 2);
         HexFormat hex = HexFormat.of();
         try {
-            byte[] salt = hex.parseHex(parts[0]);
-            byte[] expected = hex.parseHex(parts[1]);
+            byte[] salt = hex.parseHex(TextUtils.slice(stored, 0, colon));
+            byte[] expected = hex.parseHex(TextUtils.slice(stored, colon + 1, stored.length()));
             return MessageDigest.isEqual(expected, sha256(salt, password));
         } catch (IllegalArgumentException e) {
             return false;
         }
     }
 
+    // Tuz eklenir ki aynı şifreyi kullanan iki kişinin hash'i aynı olmasın
     private static byte[] sha256(byte[] salt, String password) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");

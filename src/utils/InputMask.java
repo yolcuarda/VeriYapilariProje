@@ -75,15 +75,17 @@ public class InputMask {
     // "02.12.26" -> "02.12.2026"; diğer yazılar aynen döner
     public static String completeYear(String date) {
         if (date != null && date.length() == 8 && date.charAt(2) == '.' && date.charAt(5) == '.') {
-            return date.substring(0, 6) + "20" + date.substring(6);
+            return TextUtils.slice(date, 0, 6) + "20" + TextUtils.slice(date, 6, date.length());
         }
         return date;
     }
 
+    // Character.isDigit başka alfabelerin rakamlarını da kabul eder, tarih için sadece 0-9 gerekli
     private static boolean isDigit(char c) {
         return c >= '0' && c <= '9';
     }
 
+    // Kullanıcı tarihi 2/12 veya 2-12 diye de yazabilsin
     private static boolean isSeparator(char c) {
         return c == '.' || c == '/' || c == ',' || c == '-' || c == ':' || c == ' ';
     }
