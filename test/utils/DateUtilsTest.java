@@ -19,6 +19,12 @@ public class DateUtilsTest {
     }
 
     @Test
+    void parse_LocalDateDondurur() {
+        LocalDate tarih = assertInstanceOf(LocalDate.class, DateUtils.parse("29.02.2028"));
+        assertEquals(29, tarih.getDayOfMonth());
+    }
+
+    @Test
     void parse_olmayanTarihteHataVerir() {
         assertThrows(DateTimeParseException.class, () -> DateUtils.parse("31.02.2026"));
     }
