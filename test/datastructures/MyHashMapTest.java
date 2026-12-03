@@ -2,6 +2,8 @@ package datastructures;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 public class MyHashMapTest {
@@ -92,5 +94,16 @@ public class MyHashMapTest {
         int[] toplam = {0};
         map.forEach((k, v) -> toplam[0] += v);
         assertEquals(6, toplam[0]);
+    }
+
+    @Test
+    void getKonulanNesneyiAyniTipteDondurur() {
+        MyHashMap<String, Object> map = new MyHashMap<>();
+        LocalDate tarih = LocalDate.of(2026, 12, 2);
+        map.put("tarih", tarih);
+        map.put("sayi", 7);
+        assertSame(tarih, assertInstanceOf(LocalDate.class, map.get("tarih")));
+        assertInstanceOf(Integer.class, map.get("sayi"));
+        assertNull(map.get("yok"));
     }
 }

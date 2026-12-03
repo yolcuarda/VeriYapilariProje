@@ -78,4 +78,15 @@ public class MyStackTest {
         }
         assertTrue(stack.isEmpty());
     }
+
+    @Test
+    void cikanElemanEklenenTipteKalir() {
+        MyStack<Object> stack = new MyStack<>();
+        stack.push("metin");
+        stack.push(42);
+        assertInstanceOf(Integer.class, stack.peek());
+        assertInstanceOf(Integer.class, stack.pop());
+        String s = assertInstanceOf(String.class, stack.pop());
+        assertEquals("metin", s);
+    }
 }
