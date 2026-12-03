@@ -2,6 +2,7 @@ package screens.profileScreen;
 
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
@@ -27,6 +28,10 @@ public class ProfileScreen {
     @FXML private TextField nameField;
     @FXML private TextField emailField;
     @FXML private TextField bigGoalField;
+    @FXML private Label usernameLabel;
+    @FXML private Button editButton;
+    @FXML private Button saveButton;
+    @FXML private Button cancelButton;
     @FXML private Label messageLabel;
     @FXML private Label completedLabel;
     @FXML private Label streakLabel;
@@ -47,18 +52,63 @@ public class ProfileScreen {
         nameField.textProperty().addListener((obs, old, name) -> avatarLabel.setText(initials(name)));
 
 
+        loadUser();
+
+        setEditing(false);
+    }
+
+
+    private void loadUser() {
         User user = UserService.getInstance().getCurrentUser();
         if (user != null) {
+            usernameLabel.setText("@" + user.getUsername());
             nameField.setText(user.getFullName());
             emailField.setText(user.getEmail());
             bigGoalField.setText(user.getBigGoal());
         }
     }
+
+
+    private void setEditing(boolean editing) {
+        for (TextField field : new TextField[]{nameField, emailField, bigGoalField}) {
+            field.setEditable(editing);
+            field.setFocusTraversable(editing);
+
+            field.setOpacity(editing ? 1.0 : 0.75);
+        }
+        show(editButton, !editing);
+        show(saveButton, editing);
+        show(cancelButton, editing);
+    }
+
+    private static void show(Button button, boolean visible) {
+        button.setVisible(visible);
+        button.setManaged(visible);
+    }
+
+    @FXML
+    private void onEdit() {
+        messageLabel.setText("");
+        setEditing(true);
+        nameField.requestFocus();
+    }
+
+    @FXML
+    private void onCancel() {
+
+        loadUser();
+        messageLabel.setText("");
+        setEditing(false);
+    }
+
     @FXML
     private void onSave(){
         UserService.Result result = UserService.getInstance().updateProfile(
                 nameField.getText(), emailField.getText(), bigGoalField.getText());
         boolean success = result == UserService.Result.PROFILE_UPDATED;
+        if (success) {
+            setEditing(false);
+        }
         if (success && onSaved != null) {
             onSaved.run();
             return;
@@ -66,7 +116,7 @@ public class ProfileScreen {
         showMessage(result.getMessage(), success);
     }
 
-    // Kayıttan sonra dönülecek sayfayı Navigator bağlar
+
     public void setOnSaved(Runnable action) {
         this.onSaved = action;
     }
@@ -81,7 +131,7 @@ public class ProfileScreen {
     }
     @FXML
     private void onLogout(){
-        // Oturumu kapat, giriş ekranına dön
+
         UserService.getInstance().logout();
         openScreen("/screens/loginScreen/LoginScreen.fxml");
     }
@@ -99,7 +149,7 @@ public class ProfileScreen {
         completedLabel.setText("" + service.getCompletedTaskCount());
         streakLabel.setText("" + service.getStreakDays());
         overallLabel.setText("%" + service.getOverallPercent());
-        // Hedef sayısı kullanıcıya göre değiştiği için çubuklar FXML yerine burada oluşturulur
+
         for (Goal goal : GoalService.getInstance().listGoals()) {
             int percent = service.getCompletionPercent(goal);
             goalBox.getChildren().add(new VBox(4,
