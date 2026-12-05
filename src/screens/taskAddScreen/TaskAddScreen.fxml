@@ -50,7 +50,7 @@
                             <ToggleButton text="Orta" toggleGroup="$priorityGroup" selected="true" />
                             <ToggleButton text="Düşük" toggleGroup="$priorityGroup" />
                         </HBox>
-                        <Label fx:id="messageLabel" style="-fx-font-size: 12px;" />
+                        <Label fx:id="messageLabel" wrapText="true" style="-fx-font-size: 12px;" />
                         <HBox spacing="8">
                             <Button fx:id="saveButton" defaultButton="true" onAction="#onSave" text="Görevi Kaydet"
                                     style="-fx-base: -primary; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />

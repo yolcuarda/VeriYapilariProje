@@ -57,15 +57,20 @@ public final class RecoveryCodeDialog {
                 "Devam etmek için şifreni gir.", ThemedDialog.group("Şifre", passwordField), error);
         Button create = dialog.addButton("Kodu Oluştur", ButtonBar.ButtonData.OK_DONE, Theme.PRIMARY);
         dialog.addButton("İptal", ButtonBar.ButtonData.CANCEL_CLOSE, Theme.INNER);
+        boolean[] created = {false};
         create.addEventFilter(ActionEvent.ACTION, e -> {
             UserService.Result result = UserService.getInstance().createRecoveryCode(passwordField.getText());
             if (result != UserService.Result.RECOVERY_CREATED) {
                 error.setText(result.getMessage());
                 passwordField.clear();
                 e.consume();
+            } else {
+                created[0] = true;
             }
         });
         dialog.showAndWait();
-        showNewCode();
+        if (created[0]) {
+            showNewCode();
+        }
     }
 }

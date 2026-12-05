@@ -21,6 +21,7 @@ import screens.AppHeader;
 import screens.BackButton;
 import screens.Navigator;
 import screens.Sidebar;
+import screens.StudySessionDialog;
 import static screens.Theme.AMBER;
 import static screens.Theme.BANNER;
 import static screens.Theme.BG;
@@ -178,10 +179,25 @@ public class GoalScreen extends BorderPane {
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
         Button add = Ui.button("+ Görev Ekle", PRIMARY);
-        add.setOnAction(e -> Navigator.openTaskAdd(getScene(), selected));
+        add.setOnAction(e -> {
+            if (GoalService.getInstance().listGoals().isEmpty()) {
+                ThemedDialog.warn("Önce bir hedef eklemelisin.");
+                return;
+            }
+            Navigator.openTaskAdd(getScene(), selected);
+        });
+        Button addStudy = Ui.button("+ Süre Ekle", "#2F4A7A");
+        addStudy.setOnAction(e -> {
+            if (GoalService.getInstance().listGoals().isEmpty()) {
+                ThemedDialog.warn("Önce bir hedef eklemelisin.");
+                return;
+            }
+            new StudySessionDialog().showAndWait();
+            renderTasks();
+        });
         Button undo = Ui.button("↶ Geri Al", "#F97316");
         undo.setOnAction(e -> showResult(TaskService.getInstance().undo()));
-        HBox actions = new HBox(10, add, undo, messageLabel);
+        HBox actions = new HBox(10, add, addStudy, undo, messageLabel);
         actions.setAlignment(Pos.CENTER_LEFT);
 
         card.getChildren().addAll(scroll, actions);
@@ -283,6 +299,8 @@ public class GoalScreen extends BorderPane {
 
     private void showResult(TaskService.Result result) {
         messageLabel.setText(result.getMessage());
+        selectFirstIfMissing();
+        renderGoals();
         renderTasks();
     }
 

@@ -17,6 +17,9 @@ import java.time.LocalDate;
 // Hedeflerin kuralları burada durur; ekran yanlış veri gönderse de kayıt bozulmaz
 public class GoalService {
 
+    public static final int MAX_DAILY_HOURS = 24;
+    public static final int MAX_TITLE_LENGTH = 60;
+
     // Servis mesaj kutusu açmaz; sonucu döndürür, nasıl gösterileceğine ekran karar verir
     public enum Result {
         SUCCESS("Hedef kaydedildi."),
@@ -24,9 +27,12 @@ public class GoalService {
         NOT_LOGGED_IN("Önce giriş yapmalısın."),
         NOT_FOUND("Hedef bulunamadı."),
         EMPTY_FIELDS("Hedef adı ve öncelik boş olamaz."),
+        TITLE_TOO_LONG("Hedef adı en fazla " + MAX_TITLE_LENGTH + " karakter olabilir."),
         INVALID_CHARACTER("Alanlarda " + Validator.SEPARATOR + " karakteri kullanılamaz."),
         INVALID_DATE_RANGE("Bitiş tarihi başlangıçtan önce olamaz."),
+        PAST_DATE("Hedef tarihi bugünden önce olamaz."),
         INVALID_DURATION("Hedef süre 0'dan büyük olmalı."),
+        DURATION_EXCEEDS_RANGE("Hedef süre seçilen tarih aralığına sığmıyor."),
         TASKS_OUT_OF_RANGE("Bu tarihlerin dışında görev kalıyor. Önce o görevlerin tarihini değiştir."),
         DUPLICATE_TITLE("Bu isimde bir hedef zaten var."),
         SAVE_FAILED("Hedef dosyaya yazılamadı.");
@@ -88,10 +94,16 @@ public class GoalService {
             return new MyLinkedList<>();
         }
         LocalDate today = LocalDate.now();
+        boolean changed = false;
         for (Goal goal : user.getGoals()) {
             for (Task task : goal.getTasks()) {
-                updateOverdue(task, today);
+                if (updateOverdue(task, today)) {
+                    changed = true;
+                }
             }
+        }
+        if (changed && fileManager.hasSavedGoals()) {
+            save();
         }
         return user.getGoals();
     }
@@ -192,6 +204,17 @@ public class GoalService {
         return Result.DELETED;
     }
 
+    // Seçilen tarih aralığında fiziksel olarak ayrılabilecek en fazla saat
+    public static int maxHoursForRange(LocalDate startDate, LocalDate endDate) {
+        if (!Validator.isValidDateRange(startDate, endDate)) {
+            return 0;
+        }
+        long days = DateUtils.daysUntil(endDate, startDate) + 1;
+        long hours = days * MAX_DAILY_HOURS;
+        int maxSafeHours = Integer.MAX_VALUE / 60;
+        return hours > maxSafeHours ? maxSafeHours : (int) hours;
+    }
+
     // Ekran da kontrol eder; burada tekrar edilmesi hatalı verinin dosyaya girmesini kesin olarak önler
     private Result validate(Goal self, String title, String description, LocalDate startDate, LocalDate endDate,
                             int targetMinutes, Priority priority) {
@@ -201,14 +224,30 @@ public class GoalService {
         if (!Validator.isNotBlank(title) || priority == null) {
             return Result.EMPTY_FIELDS;
         }
+        if (TextUtils.trim(title).length() > MAX_TITLE_LENGTH) {
+            return Result.TITLE_TOO_LONG;
+        }
         if (Validator.containsSeparator(title) || Validator.containsSeparator(description)) {
             return Result.INVALID_CHARACTER;
         }
         if (!Validator.isValidDateRange(startDate, endDate)) {
             return Result.INVALID_DATE_RANGE;
         }
+        LocalDate today = LocalDate.now();
+        if (self == null) {
+            if (startDate.isBefore(today) || endDate.isBefore(today)) {
+                return Result.PAST_DATE;
+            }
+        } else if ((startDate.isBefore(today) && !startDate.equals(self.getStartDate()))
+                || (endDate.isBefore(today) && !endDate.equals(self.getEndDate()))) {
+            return Result.PAST_DATE;
+        }
         if (!Validator.isPositive(targetMinutes)) {
             return Result.INVALID_DURATION;
+        }
+        long maxMinutes = (long) maxHoursForRange(startDate, endDate) * 60L;
+        if (targetMinutes > maxMinutes) {
+            return Result.DURATION_EXCEEDS_RANGE;
         }
         Goal same = findByTitle(title);
         return same != null && same != self ? Result.DUPLICATE_TITLE : Result.SUCCESS;

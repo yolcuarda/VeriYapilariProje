@@ -3,6 +3,7 @@ package utils;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -109,5 +110,43 @@ public class ValidatorTest {
     @Test
     void containsSeparator_nullFalse() {
         assertFalse(Validator.containsSeparator(null));
+    }
+
+    // containsControlChar
+    @Test
+    void containsControlChar_satirSonuVarsaTrue() {
+        assertTrue(Validator.containsControlChar("ali\nveli"));
+        assertTrue(Validator.containsControlChar("ali\rveli"));
+        assertFalse(Validator.containsControlChar("ali veli"));
+        assertFalse(Validator.containsControlChar(null));
+    }
+
+    // isValidEmail
+    @Test
+    void isValidEmail_gecerliAdresler() {
+        assertTrue(Validator.isValidEmail("arda@ornek.com"));
+        assertTrue(Validator.isValidEmail("ali.veli+1@uni.edu.tr"));
+    }
+
+    @Test
+    void isValidEmail_gecersizAdresler() {
+        assertFalse(Validator.isValidEmail(null));
+        assertFalse(Validator.isValidEmail(""));
+        assertFalse(Validator.isValidEmail("@"));
+        assertFalse(Validator.isValidEmail("arda@ornek"));
+        assertFalse(Validator.isValidEmail("arda@ornek.c"));
+        assertFalse(Validator.isValidEmail("arda ornek@mail.com"));
+        assertFalse(Validator.isValidEmail("arda..x@mail.com"));
+        assertFalse(Validator.isValidEmail("arda@a@b.com"));
+        assertFalse(Validator.isValidEmail("arda@mail.12"));
+    }
+
+    // isValidTimeRange
+    @Test
+    void isValidTimeRange_geceYarisiBitisDesteklenir() {
+        assertTrue(Validator.isValidTimeRange(LocalTime.of(20, 0), LocalTime.MIDNIGHT));
+        assertTrue(Validator.isValidTimeRange(LocalTime.MIDNIGHT, LocalTime.of(1, 0)));
+        assertFalse(Validator.isValidTimeRange(LocalTime.MIDNIGHT, LocalTime.MIDNIGHT));
+        assertFalse(Validator.isValidTimeRange(LocalTime.of(14, 0), LocalTime.of(13, 0)));
     }
 }

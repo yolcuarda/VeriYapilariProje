@@ -1,7 +1,6 @@
 package screens.profileScreen;
 
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -9,21 +8,21 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import models.Goal;
 import models.User;
+import screens.AppHeader;
 import screens.InputFormat;
 import screens.Navigator;
 import screens.RecoveryCodeDialog;
 import screens.Sidebar;
 import screens.Theme;
+import screens.ThemedDialog;
 import screens.Ui;
 import services.GoalService;
 import services.ProgressService;
 import services.UserService;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-
 public class ProfileScreen {
     @FXML private BorderPane root;
+    @FXML private AppHeader appHeader;
     @FXML private Label avatarLabel;
     @FXML private TextField nameField;
     @FXML private TextField emailField;
@@ -49,7 +48,7 @@ public class ProfileScreen {
 
         showStatistics();
         InputFormat.name(nameField);
-        nameField.textProperty().addListener((obs, old, name) -> avatarLabel.setText(initials(name)));
+        nameField.textProperty().addListener((obs, old, name) -> avatarLabel.setText(Sidebar.initials(name)));
 
 
         loadUser();
@@ -108,10 +107,11 @@ public class ProfileScreen {
         boolean success = result == UserService.Result.PROFILE_UPDATED;
         if (success) {
             setEditing(false);
-        }
-        if (success && onSaved != null) {
-            onSaved.run();
-            return;
+            root.setLeft(new Sidebar("profile"));
+            if (appHeader != null) {
+                appHeader.refresh();
+            }
+            loadUser();
         }
         showMessage(result.getMessage(), success);
     }
@@ -131,17 +131,8 @@ public class ProfileScreen {
     }
     @FXML
     private void onLogout(){
-
-        UserService.getInstance().logout();
-        openScreen("/screens/loginScreen/LoginScreen.fxml");
-    }
-
-
-    private void openScreen(String fxml) {
-        try {
-            root.getScene().setRoot(FXMLLoader.load(getClass().getResource(fxml)));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+        if (ThemedDialog.confirm("Çıkış yap.", "Hesabından çıkış yapmak istiyor musun?", "Çıkış Yap", "#E5484D")) {
+            Navigator.logout(root.getScene());
         }
     }
     private void showStatistics() {
@@ -160,12 +151,5 @@ public class ProfileScreen {
     private void showMessage(String text, boolean success){
         messageLabel.setText(text);
         messageLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: " + (success ? Theme.GREEN : Theme.RED) + ";");
-    }
-    private static String initials(String name) {
-        StringBuilder sb = new StringBuilder();
-        for (String part : name.trim().split("\\s+")){
-            if(!part.isEmpty() && sb.length() < 2) sb.append(Character.toUpperCase(part.charAt(0)));
-        }
-        return sb.length() == 0 ? "?": sb.toString();
     }
 }

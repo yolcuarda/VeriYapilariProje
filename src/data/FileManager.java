@@ -10,12 +10,12 @@ import models.User;
 import utils.TextUtils;
 
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -68,25 +68,15 @@ public class FileManager {
 
     // Tüm kullanıcıları dosyaya yazar, başarılıysa true döndürür
     public boolean saveUsers(MyHashMap<String, User> users) {
-        try {
-            if (usersFile.getParent() != null) {
-                Files.createDirectories(usersFile.getParent());
-            }
-            try (BufferedWriter writer = Files.newBufferedWriter(usersFile, StandardCharsets.UTF_8)) {
-                StringBuilder sb = new StringBuilder();
-                users.forEach((username, u) -> sb
-                        .append(clean(u.getUsername())).append(SEPARATOR)
-                        .append(clean(u.getPasswordHash())).append(SEPARATOR)
-                        .append(clean(u.getFullName())).append(SEPARATOR)
-                        .append(clean(u.getEmail())).append(SEPARATOR)
-                        .append(clean(u.getBigGoal())).append(SEPARATOR)
-                        .append(clean(u.getRecoveryHash())).append(System.lineSeparator()));
-                writer.write(sb.toString());
-            }
-            return true;
-        } catch (IOException e) {
-            return false;
-        }
+        StringBuilder sb = new StringBuilder();
+        users.forEach((username, u) -> sb
+                .append(clean(u.getUsername())).append(SEPARATOR)
+                .append(clean(u.getPasswordHash())).append(SEPARATOR)
+                .append(clean(u.getFullName())).append(SEPARATOR)
+                .append(clean(u.getEmail())).append(SEPARATOR)
+                .append(clean(u.getBigGoal())).append(SEPARATOR)
+                .append(clean(u.getRecoveryHash())).append(System.lineSeparator()));
+        return write(usersFile, sb);
     }
 
     // Örnek veri sadece ilk açılışta eklensin diye daha önce kayıt yapılmış mı bakılır
@@ -199,15 +189,22 @@ public class FileManager {
         return sb.append(System.lineSeparator());
     }
 
-    // Hata fırlatmak yerine false döner ki servis değişikliği geri alabilsin
+    // Önce geçici dosyaya yazar, ardından taşır ki yarıda kesilmede dosya bozulmasın
     private static boolean write(Path file, StringBuilder content) {
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
             if (file.getParent() != null) {
                 Files.createDirectories(file.getParent());
             }
-            Files.writeString(file, content, StandardCharsets.UTF_8);
+            Files.writeString(tmp, content, StandardCharsets.UTF_8);
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
             return true;
         } catch (IOException e) {
+            try {
+                Files.deleteIfExists(tmp);
+            } catch (IOException ignored) {
+                // Geçici dosya silinemese de asıl hata false olarak döner
+            }
             return false;
         }
     }

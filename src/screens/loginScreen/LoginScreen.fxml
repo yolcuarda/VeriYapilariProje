@@ -18,7 +18,7 @@
             <TextField fx:id="usernameField" promptText="Kullanıcı adın" style="-fx-font-size: 14px;" />
             <Label text="Şifre" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
             <PasswordField fx:id="passwordField" promptText="••••••" style="-fx-font-size: 14px;" />
-            <Label fx:id="messageLabel" style="-fx-font-size: 12px; -fx-text-fill: -red;" />
+            <Label fx:id="messageLabel" wrapText="true" style="-fx-font-size: 12px; -fx-text-fill: -red;" />
             <Button defaultButton="true" maxWidth="Infinity" onAction="#onLogin" text="Giriş Yap"
                     style="-fx-base: -primary; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />
             <Hyperlink text="Şifreni mi unuttun?" onAction="#onForgotPassword"

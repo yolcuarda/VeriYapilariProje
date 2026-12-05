@@ -11,9 +11,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -25,6 +27,9 @@ public class TaskServiceTest {
     Path klasor;
 
     private final LocalDate bugun = LocalDate.now();
+    private final Clock sabahSaat8 = Clock.fixed(
+            bugun.atTime(8, 0).atZone(ZoneId.systemDefault()).toInstant(),
+            ZoneId.systemDefault());
     private UserService users;
     private GoalService goals;
     private TaskService tasks;
@@ -35,17 +40,17 @@ public class TaskServiceTest {
         FileManager fm = new FileManager(klasor.resolve("users.csv"));
         users = new UserService(fm);
         goals = new GoalService(users, fm);
-        tasks = new TaskService(goals);
+        tasks = new TaskService(goals, sabahSaat8);
     }
 
     @BeforeEach
     void hazirla() {
         ac();
-        users.register("ali", "Ali", "", "", "Sifre.12", "Sifre.12");
-        users.register("veli", "Veli", "", "", "Sifre.12", "Sifre.12");
+        users.register("ali", "Ali", "ali@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        users.register("veli", "Veli", "veli@ornek.com", "BM", "Sifre.12", "Sifre.12");
         users.login("ali", "Sifre.12");
-        goals.addGoal("A", "", bugun.minusDays(10), bugun.plusDays(20), 60, Priority.ORTA);
-        goals.addGoal("B", "", bugun.minusDays(10), bugun.plusDays(20), 60, Priority.ORTA);
+        goals.addGoal("A", "", bugun, bugun.plusDays(20), 60, Priority.ORTA);
+        goals.addGoal("B", "", bugun, bugun.plusDays(20), 60, Priority.ORTA);
         a = goals.findByTitle("A");
         b = goals.findByTitle("B");
     }
@@ -149,6 +154,7 @@ public class TaskServiceTest {
 
     @Test
     void gecmisTarihliGorevGecikir() {
+        a.setStartDate(bugun.minusDays(10));
         Task t = ekle(a, "eski", Priority.ORTA, bugun, 9);
         t.setDueDate(bugun.minusDays(1));
         ProgressService progress = new ProgressService(goals);
@@ -157,6 +163,9 @@ public class TaskServiceTest {
         tasks.updateTask(t, a, "eski", "", Priority.ORTA, bugun, LocalTime.of(9, 0), LocalTime.of(10, 0));
         assertTrue(progress.getOverdueTasks().isEmpty());
         assertEquals(TaskStatus.BEKLIYOR, t.getStatus());
+        ac();
+        users.login("ali", "Sifre.12");
+        assertEquals(TaskStatus.BEKLIYOR, goals.findByTitle("A").getTasks().get(0).getStatus());
     }
 
     @Test
@@ -203,6 +212,7 @@ public class TaskServiceTest {
 
     @Test
     void gorevTarihiHedefAraligindaOlmali() {
+        a.setStartDate(bugun.minusDays(10));
         assertEquals(TaskService.Result.SUCCESS, dene(a, bugun));
         assertEquals(TaskService.Result.SUCCESS, dene(a, bugun.plusDays(20)));
         assertEquals(TaskService.Result.OUT_OF_GOAL_RANGE, dene(a, bugun.plusDays(21)));
@@ -225,10 +235,24 @@ public class TaskServiceTest {
 
     @Test
     void gecikmisGorevEskiTarihiyleDuzenlenebilir() {
+        a.setStartDate(bugun.minusDays(10));
         Task t = ekle(a, "eski", Priority.ORTA, bugun, 9);
         t.setDueDate(bugun.minusDays(2));
         assertEquals(TaskService.Result.SUCCESS, tasi(t, a, bugun.minusDays(2)));
         assertEquals(TaskService.Result.PAST_DATE, tasi(t, a, bugun.minusDays(1)));
         assertEquals(TaskService.Result.SUCCESS, tasi(t, a, bugun.plusDays(1)));
+    }
+
+    @Test
+    void geceYarisiBitisVeBugununGecmisSaati() {
+        assertEquals(TaskService.Result.SUCCESS, tasks.addTask(
+                a, "gece", "", Priority.ORTA, bugun, LocalTime.of(20, 0), LocalTime.MIDNIGHT));
+        Task gece = a.getTasks().get(a.getTasks().size() - 1);
+        assertEquals(240, gece.getEstimatedMinutes());
+
+        assertEquals(TaskService.Result.INVALID_TIME_RANGE, tasks.addTask(
+                a, "sıfır", "", Priority.ORTA, bugun.plusDays(1), LocalTime.MIDNIGHT, LocalTime.MIDNIGHT));
+        assertEquals(TaskService.Result.PAST_TIME, tasks.addTask(
+                a, "geçmiş", "", Priority.ORTA, bugun, LocalTime.of(7, 0), LocalTime.of(8, 0)));
     }
 }

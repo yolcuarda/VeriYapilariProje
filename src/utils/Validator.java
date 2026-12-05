@@ -1,6 +1,7 @@
 package utils;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 
 // Kurallar tek yerde durur ki ekran ve servis aynı kontrolü yapsın
@@ -94,5 +95,112 @@ public class Validator {
     // Dosyada ayraç olarak kullanılan ';' karakteri var mı?
     public static boolean containsSeparator(String text) {
         return text != null && TextUtils.contains(text, SEPARATOR);
+    }
+
+    // Dosyada satırı bölecek kontrol karakteri (\n, \r) var mı?
+    public static boolean containsControlChar(String text) {
+        return text != null && (TextUtils.contains(text, '\n') || TextUtils.contains(text, '\r'));
+    }
+
+    // E-posta biçimini denetler: yerel@alan.uzanti, boşluk ve ardışık nokta kabul edilmez
+    public static boolean isValidEmail(String email) {
+        if (email == null) {
+            return false;
+        }
+        String trimmed = TextUtils.trim(email);
+        if (trimmed.length() == 0 || containsSeparator(trimmed) || containsControlChar(trimmed)) {
+            return false;
+        }
+        int at = TextUtils.indexOf(trimmed, '@');
+        if (at <= 0 || at >= trimmed.length() - 1) {
+            return false;
+        }
+        if (!isValidEmailLocal(trimmed, at)) {
+            return false;
+        }
+        return isValidEmailDomain(trimmed, at + 1);
+    }
+
+    // 00:00 gün sonu sayılır: 20:00-00:00 geçerlidir, 00:00-00:00 geçersizdir
+    public static boolean isValidTimeRange(LocalTime startTime, LocalTime endTime) {
+        if (startTime == null || endTime == null) {
+            return false;
+        }
+        if (endTime.equals(LocalTime.MIDNIGHT)) {
+            return !startTime.equals(LocalTime.MIDNIGHT);
+        }
+        return endTime.isAfter(startTime);
+    }
+
+    private static boolean isValidEmailLocal(String text, int end) {
+        if (text.charAt(0) == '.' || text.charAt(end - 1) == '.') {
+            return false;
+        }
+        char prev = 0;
+        for (int i = 0; i < end; i++) {
+            char c = text.charAt(i);
+            if (c == '.' && prev == '.') {
+                return false;
+            }
+            if (!(isAsciiAlphaNum(c) || c == '.' || c == '_' || c == '%' || c == '+' || c == '-')) {
+                return false;
+            }
+            prev = c;
+        }
+        return true;
+    }
+
+    private static boolean isValidEmailDomain(String text, int start) {
+        int len = text.length();
+        if (text.charAt(start) == '.' || text.charAt(start) == '-'
+                || text.charAt(len - 1) == '.' || text.charAt(len - 1) == '-') {
+            return false;
+        }
+        int labelLen = 0;
+        int lastDot = -1;
+        char prev = 0;
+        for (int i = start; i < len; i++) {
+            char c = text.charAt(i);
+            if (c == '@') {
+                return false;
+            }
+            if (c == '.') {
+                if (labelLen == 0 || prev == '-') {
+                    return false;
+                }
+                lastDot = i;
+                labelLen = 0;
+            } else {
+                if (c == '-' && labelLen == 0) {
+                    return false;
+                }
+                if (!(isAsciiAlphaNum(c) || c == '-')) {
+                    return false;
+                }
+                labelLen++;
+            }
+            prev = c;
+        }
+        if (lastDot < 0) {
+            return false;
+        }
+        int tldLen = len - (lastDot + 1);
+        if (tldLen < 2) {
+            return false;
+        }
+        for (int i = lastDot + 1; i < len; i++) {
+            if (!isAsciiLetter(text.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isAsciiLetter(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    }
+
+    private static boolean isAsciiAlphaNum(char c) {
+        return isAsciiLetter(c) || (c >= '0' && c <= '9');
     }
 }

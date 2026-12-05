@@ -69,6 +69,19 @@ public class TaskAddScreen {
         InputFormat.time(startField);
         InputFormat.time(endField);
         datePicker.setValue(LocalDate.now());
+        datePicker.setDayCellFactory(picker -> new DateCell() {
+            @Override
+            public void updateItem(LocalDate item, boolean empty) {
+                super.updateItem(item, empty);
+                if (!empty && item != null && item.isBefore(LocalDate.now())) {
+                    setDisable(true);
+                    setStyle("-fx-opacity: 0.35;");
+                }
+            }
+        });
+        if (goalBox.getItems().isEmpty()) {
+            showMessage("Önce Hedefler ekranından bir hedef eklemelisin.", false);
+        }
 
 
         priorityGroup.selectedToggleProperty().addListener((obs, old, now) -> {
@@ -79,6 +92,7 @@ public class TaskAddScreen {
         startField.textProperty().addListener(o -> updatePreview());
         endField.textProperty().addListener(o -> updatePreview());
         datePicker.valueProperty().addListener(o -> updatePreview());
+        datePicker.getEditor().textProperty().addListener(o -> updatePreview());
         goalBox.valueProperty().addListener(o -> updatePreview());
         updatePreview();
     }
@@ -103,13 +117,14 @@ public class TaskAddScreen {
         LocalTime start, end;
         try {
             start = LocalTime.parse(startField.getText().trim());
-            end = LocalTime.parse(endField.getText().trim());
+            String endText = endField.getText().trim();
+            end = "24:00".equals(endText) ? LocalTime.MIDNIGHT : LocalTime.parse(endText);
         } catch (DateTimeParseException e) {
             showMessage("Saatleri SS:dd biçiminde gir (örn. 09:00).", false);
             return;
         }
-        if (!end.isAfter(start)) {
-            showMessage("Bitiş saati başlangıçtan sonra olmalı.", false);
+        if (!Validator.isValidTimeRange(start, end)) {
+            showMessage("Bitiş saati başlangıçtan sonra olmalı (gün sonu için 00:00 veya 24:00 yazabilirsin).", false);
             return;
         }
 
@@ -159,7 +174,10 @@ public class TaskAddScreen {
         datePicker.setValue(task.getDueDate());
         startField.setText(task.getStartTime().toString());
         endField.setText(task.getEndTime().toString());
-        selectGoal(TaskService.getInstance().findGoalOf(task));
+        Goal goal = TaskService.getInstance().findGoalOf(task);
+        if (goal != null) {
+            selectGoal(goal);
+        }
         for (Toggle t : priorityGroup.getToggles()) {
             if (((ToggleButton) t).getText().equals(task.getPriority().getLabel())) t.setSelected(true);
         }
@@ -169,12 +187,15 @@ public class TaskAddScreen {
         saveButton.setText("Değişiklikleri Kaydet");
         deleteButton.setVisible(true);
         deleteButton.setManaged(true);
+        updatePreview();
     }
 
     @FXML
     private void onDelete() {
-
-        if (ThemedDialog.confirm("Görevi sil.", "\"" + titleField.getText().trim() + "\" görevi silinsin mi?",
+        if (editedTask == null) {
+            return;
+        }
+        if (ThemedDialog.confirm("Görevi sil.", "\"" + editedTask.getTitle() + "\" görevi silinsin mi?",
                 "Sil", Theme.RED)) {
             Goal goal = TaskService.getInstance().findGoalOf(editedTask);
             TaskService.Result result = TaskService.getInstance().deleteTask(editedTask);
@@ -189,13 +210,25 @@ public class TaskAddScreen {
 
     @FXML
     private void onCancel() {
+        if (editedTask != null) {
+            editTask(editedTask);
+            messageLabel.setText("");
+            return;
+        }
         titleField.clear();
         descriptionArea.clear();
         startField.clear();
         endField.clear();
         datePicker.setValue(LocalDate.now());
         goalBox.getSelectionModel().selectFirst();
+        for (Toggle t : priorityGroup.getToggles()) {
+            if ("Orta".equals(((ToggleButton) t).getText())) {
+                t.setSelected(true);
+                break;
+            }
+        }
         messageLabel.setText("");
+        updatePreview();
     }
 
     private void showMessage(String text, boolean success) {
@@ -212,7 +245,8 @@ public class TaskAddScreen {
         String title = titleField.getText().trim();
         previewTitle.setText(title.isEmpty() ? "Görev başlığı" : title);
 
-        String date = datePicker.getValue() == null ? "" : DATE.format(datePicker.getValue());
+        String editorDate = datePicker.getEditor().getText() == null ? "" : datePicker.getEditor().getText().trim();
+        String date = !editorDate.isEmpty() ? editorDate : (datePicker.getValue() == null ? "" : DATE.format(datePicker.getValue()));
         previewTime.setText(date + " • " + startField.getText().trim() + " - " + endField.getText().trim());
 
 
