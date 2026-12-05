@@ -12,8 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,13 +36,16 @@ public class ProgressServiceTest {
         FileManager fm = new FileManager(klasor.resolve("users.csv"));
         users = new UserService(fm);
         GoalService goals = new GoalService(users, fm);
-        tasks = new TaskService(goals);
+        Clock sabahSaat8 = Clock.fixed(
+                bugun.atTime(8, 0).atZone(ZoneId.systemDefault()).toInstant(),
+                ZoneId.systemDefault());
+        tasks = new TaskService(goals, sabahSaat8);
         progress = new ProgressService(goals);
 
-        users.register("ali", "Ali", "", "", "Sifre.12", "Sifre.12");
+        users.register("ali", "Ali", "ali@ornek.com", "BM", "Sifre.12", "Sifre.12");
         users.login("ali", "Sifre.12");
-        goals.addGoal("A", "", bugun.minusDays(10), bugun.plusDays(20), 600, Priority.ORTA);
-        goals.addGoal("B", "", bugun.minusDays(10), bugun.plusDays(20), 600, Priority.ORTA);
+        goals.addGoal("A", "", bugun, bugun.plusDays(20), 600, Priority.ORTA);
+        goals.addGoal("B", "", bugun, bugun.plusDays(20), 600, Priority.ORTA);
         a = goals.findByTitle("A");
         b = goals.findByTitle("B");
     }
@@ -154,5 +159,16 @@ public class ProgressServiceTest {
         assertEquals(0, progress.getTotalMinutes());
         assertEquals(0, progress.getStreakDays());
         assertTrue(progress.getOverdueTasks().isEmpty());
+    }
+
+    @Test
+    void recordSessionDetayliSonucVeGunlukLimit() {
+        Task t = ekle(a, "Okuma");
+        assertEquals(ProgressService.Result.NOT_FOUND, progress.recordSession(null, 30, ""));
+        assertEquals(ProgressService.Result.INVALID_DURATION, progress.recordSession(t, 0, ""));
+        assertEquals(ProgressService.Result.INVALID_CHARACTER, progress.recordSession(t, 30, "a;b"));
+        assertEquals(ProgressService.Result.SUCCESS, progress.recordSession(t, 1400, "uzun çalışma"));
+        assertEquals(ProgressService.Result.DAILY_LIMIT_EXCEEDED, progress.recordSession(t, 41, "fazla"));
+        assertEquals(1400, progress.getStudiedMinutesOn(bugun));
     }
 }

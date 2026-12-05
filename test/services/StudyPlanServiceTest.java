@@ -10,9 +10,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -35,11 +37,14 @@ public class StudyPlanServiceTest {
         FileManager fm = new FileManager(klasor.resolve("users.csv"));
         users = new UserService(fm);
         GoalService goals = new GoalService(users, fm);
-        tasks = new TaskService(goals);
+        Clock sabahSaat8 = Clock.fixed(
+                bugun.atTime(8, 0).atZone(ZoneId.systemDefault()).toInstant(),
+                ZoneId.systemDefault());
+        tasks = new TaskService(goals, sabahSaat8);
         plan = new StudyPlanService(goals);
 
-        users.register("ali", "Ali", "", "", "Sifre.12", "Sifre.12");
-        users.register("veli", "Veli", "", "", "Sifre.12", "Sifre.12");
+        users.register("ali", "Ali", "ali@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        users.register("veli", "Veli", "veli@ornek.com", "BM", "Sifre.12", "Sifre.12");
         users.login("ali", "Sifre.12");
         goals.addGoal("A", "", bugun, bugun.plusDays(20), 600, Priority.ORTA);
         goals.addGoal("B", "", bugun, bugun.plusDays(20), 600, Priority.ORTA);
@@ -111,5 +116,11 @@ public class StudyPlanServiceTest {
         users.login("veli", "Sifre.12");
         assertTrue(plan.getDailyPlan(pazartesi).isEmpty());
         assertTrue(plan.getWeeklyPlan(pazartesi).isEmpty());
+    }
+
+    @Test
+    void nullTarihBosKuyrukDoner() {
+        assertTrue(plan.getDailyPlan(null).isEmpty());
+        assertTrue(plan.getWeeklyPlan(null).isEmpty());
     }
 }

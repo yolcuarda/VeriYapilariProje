@@ -31,11 +31,17 @@ public class StudyPlanService {
 
     // O günün görevleri, başlangıç saatine göre sıralı
     public MyQueue<Task> getDailyPlan(LocalDate day) {
+        if (day == null) {
+            return new MyQueue<>();
+        }
         return plan(day, day);
     }
 
     // Verilen günün bulunduğu hafta, pazartesiden pazara
     public MyQueue<Task> getWeeklyPlan(LocalDate day) {
+        if (day == null) {
+            return new MyQueue<>();
+        }
         LocalDate monday = day.with(DayOfWeek.MONDAY);
         return plan(monday, monday.plusDays(6));
     }

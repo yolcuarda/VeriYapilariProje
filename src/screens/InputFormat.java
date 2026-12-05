@@ -53,6 +53,30 @@ public final class InputFormat {
             }
         });
         mask(picker.getEditor(), InputMask.DATE);
+        picker.getEditor().focusedProperty().addListener((obs, old, focused) -> {
+            if (!focused) {
+                String completed = InputMask.completeYear(picker.getEditor().getText());
+                picker.getEditor().setText(completed);
+                picker.setValue(picker.getConverter().fromString(completed));
+            }
+        });
+    }
+
+    // Yalnızca pozitif tam sayı rakamlarına izin verir (süre alanları için)
+    public static void integer(TextField field, int maxDigits) {
+        field.setTextFormatter(new TextFormatter<String>(change -> {
+            String text = change.getControlNewText();
+            if (text.length() > maxDigits) {
+                return null;
+            }
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                if (c < '0' || c > '9') {
+                    return null;
+                }
+            }
+            return change;
+        }));
     }
 
     // Kişi adına rakam yazılamaz, yapıştırılan yazıdaki rakamlar da ayıklanır

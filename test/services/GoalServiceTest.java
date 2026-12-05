@@ -33,8 +33,8 @@ public class GoalServiceTest {
     @BeforeEach
     void hazirla() {
         ac();
-        users.register("ali", "Ali", "", "", "Sifre.12", "Sifre.12");
-        users.register("veli", "Veli", "", "", "Sifre.12", "Sifre.12");
+        users.register("ali", "Ali", "ali@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        users.register("veli", "Veli", "veli@ornek.com", "BM", "Sifre.12", "Sifre.12");
         users.login("ali", "Sifre.12");
     }
 
@@ -60,13 +60,30 @@ public class GoalServiceTest {
     void hataliHedeflerReddedilir() {
         assertEquals(GoalService.Result.INVALID_DATE_RANGE,
                 goals.addGoal("a", "", bugun, bugun.minusDays(1), 60, Priority.ORTA));
+        assertEquals(GoalService.Result.PAST_DATE,
+                goals.addGoal("a", "", bugun.minusDays(1), bugun, 60, Priority.ORTA));
         assertEquals(GoalService.Result.INVALID_DURATION,
                 goals.addGoal("a", "", bugun, bugun, 0, Priority.ORTA));
+        assertEquals(GoalService.Result.DURATION_EXCEEDS_RANGE,
+                goals.addGoal("a", "", bugun, bugun, 25 * 60, Priority.ORTA));
+        assertEquals(GoalService.Result.TITLE_TOO_LONG,
+                ekle("a".repeat(GoalService.MAX_TITLE_LENGTH + 1)));
         assertEquals(GoalService.Result.EMPTY_FIELDS, ekle("  "));
         assertEquals(GoalService.Result.INVALID_CHARACTER, ekle("a;b"));
         ekle("Final");
         assertEquals(GoalService.Result.DUPLICATE_TITLE, ekle("FINAL"));
         assertEquals(1, goals.listGoals().size());
+    }
+
+    @Test
+    void eskiBaslangicTarihliHedefDuzenlenebilir() {
+        ekle("Eski");
+        Goal g = goals.findByTitle("Eski");
+        g.setStartDate(bugun.minusDays(5));
+        assertEquals(GoalService.Result.SUCCESS,
+                goals.updateGoal(g, "Eski", "güncel", bugun.minusDays(5), bugun.plusDays(10), 60, Priority.ORTA));
+        assertEquals(GoalService.Result.PAST_DATE,
+                goals.updateGoal(g, "Eski", "güncel", bugun.minusDays(3), bugun.plusDays(10), 60, Priority.ORTA));
     }
 
     @Test
@@ -94,8 +111,9 @@ public class GoalServiceTest {
     void hedefSilinceGorevleriDeSilinir() {
         ekle("Final");
         ekle("Kalan");
-        new TaskService(goals).addTask(goals.findByTitle("Final"), "Görev", "", Priority.ORTA, bugun,
-                LocalTime.of(9, 0), LocalTime.of(10, 0));
+        assertEquals(TaskService.Result.SUCCESS,
+                new TaskService(goals).addTask(goals.findByTitle("Final"), "Görev", "", Priority.ORTA,
+                        bugun.plusDays(1), LocalTime.of(9, 0), LocalTime.of(10, 0)));
         assertEquals(GoalService.Result.DELETED, goals.deleteGoal(goals.findByTitle("Final")));
         ac();
         users.login("ali", "Sifre.12");
@@ -132,8 +150,9 @@ public class GoalServiceTest {
     void zatenDisaridaOlanGorevHedefiKilitlemez() {
         ekle("Final");
         Goal g = goals.findByTitle("Final");
-        new TaskService(goals).addTask(g, "Görev", "", Priority.ORTA, bugun,
-                LocalTime.of(9, 0), LocalTime.of(10, 0));
+        assertEquals(TaskService.Result.SUCCESS,
+                new TaskService(goals).addTask(g, "Görev", "", Priority.ORTA, bugun.plusDays(1),
+                        LocalTime.of(9, 0), LocalTime.of(10, 0)));
         g.getTasks().get(0).setDueDate(bugun.plusDays(50));
         assertEquals(GoalService.Result.SUCCESS, tarihle(g, bugun, bugun.plusDays(12)));
     }

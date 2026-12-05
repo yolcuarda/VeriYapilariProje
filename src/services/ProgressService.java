@@ -14,6 +14,27 @@ import java.time.LocalDate;
 // Yüzde ve toplamlar saklanmaz, her seferinde hesaplanır; böylece görevlerle hep uyumlu kalır
 public class ProgressService {
 
+    public static final int MAX_DAILY_MINUTES = 1440;
+
+    public enum Result {
+        SUCCESS("Çalışma süresi kaydedildi."),
+        NOT_FOUND("Görev bulunamadı."),
+        INVALID_DURATION("Süre 1 ile " + MAX_DAILY_MINUTES + " dakika arasında olmalı."),
+        DAILY_LIMIT_EXCEEDED("Bugünkü toplam çalışma süresi 24 saati (1440 dk) aşamaz."),
+        INVALID_CHARACTER("Notta " + Validator.SEPARATOR + " veya satır sonu karakteri kullanılamaz."),
+        SAVE_FAILED("Çalışma kaydı dosyaya yazılamadı.");
+
+        private final String message;
+
+        Result(String message) {
+            this.message = message;
+        }
+
+        public String getMessage() {
+            return message;
+        }
+    }
+
     private static ProgressService instance;
 
     private final GoalService goalService;
@@ -30,18 +51,50 @@ public class ProgressService {
         return instance;
     }
 
-    // Çalışma süresini bugünün tarihiyle kaydeder, başarılıysa true döndürür
-    public boolean addSession(Task task, int minutes, String note) {
-        if (!Validator.isPositive(minutes) || Validator.containsSeparator(note) || !isMine(task)) {
-            return false;
+    // Çalışma süresini bugünün tarihiyle kaydeder, sonucu ayrıntılı döndürür
+    public Result recordSession(Task task, int minutes, String note) {
+        if (task == null || !isMine(task)) {
+            return Result.NOT_FOUND;
         }
-        StudySession session = new StudySession(task, LocalDate.now(), minutes, GoalService.text(note));
+        if (minutes < 1 || minutes > MAX_DAILY_MINUTES) {
+            return Result.INVALID_DURATION;
+        }
+        if (Validator.containsSeparator(note) || Validator.containsControlChar(note)) {
+            return Result.INVALID_CHARACTER;
+        }
+        LocalDate today = LocalDate.now();
+        if (getStudiedMinutesOn(today) + minutes > MAX_DAILY_MINUTES) {
+            return Result.DAILY_LIMIT_EXCEEDED;
+        }
+        StudySession session = new StudySession(task, today, minutes, GoalService.text(note));
         task.getSessions().add(session);
         if (!goalService.save()) {
             task.getSessions().remove(session);
-            return false;
+            return Result.SAVE_FAILED;
         }
-        return true;
+        return Result.SUCCESS;
+    }
+
+    // Çalışma süresini bugünün tarihiyle kaydeder, başarılıysa true döndürür
+    public boolean addSession(Task task, int minutes, String note) {
+        return recordSession(task, minutes, note) == Result.SUCCESS;
+    }
+
+    public int getStudiedMinutesOn(LocalDate date) {
+        if (date == null) {
+            return 0;
+        }
+        int minutes = 0;
+        for (Goal goal : goalService.listGoals()) {
+            for (Task task : goal.getTasks()) {
+                for (StudySession session : task.getSessions()) {
+                    if (date.equals(session.getDate())) {
+                        minutes += session.getMinutes();
+                    }
+                }
+            }
+        }
+        return minutes;
     }
 
     // Hedefin biten görev yüzdesi (0-100), görevi yoksa 0

@@ -9,9 +9,11 @@ import models.Priority;
 import models.Task;
 import models.TaskStatus;
 import models.User;
+import utils.DateUtils;
 import utils.TextUtils;
 import utils.Validator;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -29,6 +31,7 @@ public class TaskService {
         INVALID_TIME_RANGE("Bitiş saati başlangıçtan sonra olmalı."),
         OUT_OF_GOAL_RANGE("Görev tarihi hedefin tarih aralığında olmalı."),
         PAST_DATE("Görev tarihi bugünden önce olamaz."),
+        PAST_TIME("Bugün için geçmiş bir saate görev eklenemez."),
         SAVE_FAILED("Görev dosyaya yazılamadı.");
 
         private final String message;
@@ -61,11 +64,17 @@ public class TaskService {
     private static TaskService instance;
 
     private final GoalService goalService;
+    private final Clock clock;
     // Geri alma yığını kullanıcıya özeldir; hesap değişince başkasının işlemi geri alınmaz
     private final MyHashMap<String, MyStack<Change>> history = new MyHashMap<>();
 
     public TaskService(GoalService goalService) {
+        this(goalService, Clock.systemDefaultZone());
+    }
+
+    TaskService(GoalService goalService, Clock clock) {
         this.goalService = goalService;
+        this.clock = clock;
     }
 
     // Tüm ekranlar aynı geri alma geçmişini kullansın diye tek nesne
@@ -86,7 +95,7 @@ public class TaskService {
         if (check != Result.SUCCESS) {
             return check;
         }
-        check = validateDate(goal, dueDate, null);
+        check = validateDateTime(goal, dueDate, startTime, null, null);
         if (check != Result.SUCCESS) {
             return check;
         }
@@ -111,15 +120,19 @@ public class TaskService {
         if (check != Result.SUCCESS) {
             return check;
         }
-        check = validateDate(newGoal, dueDate, task.getDueDate());
+        check = validateDateTime(newGoal, dueDate, startTime, task.getDueDate(), task.getStartTime());
         if (check != Result.SUCCESS) {
             return check;
+        }
+        TaskStatus nextStatus = task.getStatus();
+        if (nextStatus == TaskStatus.GECIKTI && !DateUtils.isOverdue(dueDate, LocalDate.now(clock))) {
+            nextStatus = TaskStatus.BEKLIYOR;
         }
         // Aynı nesne değiştiği için eski ve yeni hâl ayrı kopyalarda saklanır
         Task before = new Task(task.getId(), task.getTitle(), task.getDescription(), task.getPriority(),
                 task.getDueDate(), task.getStartTime(), task.getEndTime(), task.getStatus());
         Task after = new Task(task.getId(), TextUtils.trim(title), GoalService.text(description), priority,
-                dueDate, startTime, endTime, task.getStatus());
+                dueDate, startTime, endTime, nextStatus);
         int index = oldGoal.getTasks().indexOf(task);
 
         return perform(new Change(oldGoal, newGoal, () -> {
@@ -143,8 +156,16 @@ public class TaskService {
         if (goal == null || status == null) {
             return Result.NOT_FOUND;
         }
+        TaskStatus effective = status;
+        if (effective == TaskStatus.BEKLIYOR && DateUtils.isOverdue(task.getDueDate(), LocalDate.now(clock))) {
+            effective = TaskStatus.GECIKTI;
+        }
+        if (task.getStatus() == effective) {
+            return Result.SUCCESS;
+        }
         TaskStatus old = task.getStatus();
-        return perform(new Change(goal, goal, () -> task.setStatus(status), () -> task.setStatus(old)));
+        TaskStatus targetStatus = effective;
+        return perform(new Change(goal, goal, () -> task.setStatus(targetStatus), () -> task.setStatus(old)));
     }
 
     // Görevin sırası saklanır, geri alınınca listede eski yerine döner
@@ -190,7 +211,7 @@ public class TaskService {
         // İki kuyruk: aylar sonraki "Acil" görev, bugün yapılması gerekenin önüne geçmesin
         MyPriorityQueue<Task> due = new MyPriorityQueue<>();
         MyPriorityQueue<Task> later = new MyPriorityQueue<>();
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         for (Goal goal : goalService.listGoals()) {
             for (Task task : goal.getTasks()) {
                 if (task.getStatus() == TaskStatus.TAMAMLANDI) {
@@ -250,16 +271,26 @@ public class TaskService {
         if (Validator.containsSeparator(title) || Validator.containsSeparator(description)) {
             return Result.INVALID_CHARACTER;
         }
-        return endTime.isAfter(startTime) ? Result.SUCCESS : Result.INVALID_TIME_RANGE;
+        return Validator.isValidTimeRange(startTime, endTime) ? Result.SUCCESS : Result.INVALID_TIME_RANGE;
     }
 
     // Görev hedefin bir parçası olduğu için onun tarihleri dışına planlanamaz.
-    // Tarihi değişmeyen gecikmiş görev düzenlenebilir, yoksa adı bile düzeltilemezdi.
-    private static Result validateDate(Goal goal, LocalDate dueDate, LocalDate oldDate) {
+    // Tarihi/saati değişmeyen gecikmiş görev düzenlenebilir, yoksa adı bile düzeltilemezdi.
+    private Result validateDateTime(Goal goal, LocalDate dueDate, LocalTime startTime,
+                                    LocalDate oldDate, LocalTime oldStartTime) {
         if (!Validator.isInRange(dueDate, goal.getStartDate(), goal.getEndDate())) {
             return Result.OUT_OF_GOAL_RANGE;
         }
-        return dueDate.isBefore(LocalDate.now()) && !dueDate.equals(oldDate) ? Result.PAST_DATE : Result.SUCCESS;
+        LocalDate today = LocalDate.now(clock);
+        if (dueDate.isBefore(today) && !dueDate.equals(oldDate)) {
+            return Result.PAST_DATE;
+        }
+        LocalTime now = LocalTime.now(clock);
+        boolean sameSlot = dueDate.equals(oldDate) && startTime.equals(oldStartTime);
+        if (dueDate.equals(today) && startTime.isBefore(now) && !sameSlot) {
+            return Result.PAST_TIME;
+        }
+        return Result.SUCCESS;
     }
 
     // Nesne değiştirilmez, alanları kopyalanır; listeler aynı görevi göstermeye devam eder

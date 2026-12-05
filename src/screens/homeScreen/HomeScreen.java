@@ -30,6 +30,7 @@ import models.TaskStatus;
 import screens.AppHeader;
 import screens.Sidebar;
 import screens.StudySessionDialog;
+import screens.ThemedDialog;
 import static screens.Theme.AMBER;
 import static screens.Theme.BANNER;
 import static screens.Theme.BG;
@@ -160,7 +161,8 @@ public class HomeScreen extends BorderPane {
         progressBody.getChildren().add(createRing(service.getOverallPercent()));
 
         int shown = 0;
-        for (Goal goal : GoalService.getInstance().listGoals()) {
+        var goals = GoalService.getInstance().listGoals();
+        for (Goal goal : goals) {
             // Kart taşmasın diye ilk üç hedef gösterilir, tamamı İlerleme ekranındadır
             if (shown == GOAL_COLORS.length) {
                 break;
@@ -168,6 +170,10 @@ public class HomeScreen extends BorderPane {
             progressBody.getChildren().add(createProgressItem(
                     goal.getTitle(), service.getCompletionPercent(goal), GOAL_COLORS[shown]));
             shown++;
+        }
+        if (goals.size() > GOAL_COLORS.length) {
+            progressBody.getChildren().add(
+                    label("+" + (goals.size() - GOAL_COLORS.length) + " hedef daha", 11, false, MUTED));
         }
     }
 
@@ -383,7 +389,11 @@ public class HomeScreen extends BorderPane {
         VBox texts = new VBox(2, titleLabel, label(timeRange(task), 12, false, MUTED));
 
         check.setOnAction(e -> {
-            TaskService.getInstance().setStatus(task, check.isSelected() ? TaskStatus.TAMAMLANDI : TaskStatus.BEKLIYOR);
+            TaskService.Result result = TaskService.getInstance().setStatus(
+                    task, check.isSelected() ? TaskStatus.TAMAMLANDI : TaskStatus.BEKLIYOR);
+            if (result == TaskService.Result.SAVE_FAILED) {
+                ThemedDialog.warn(result.getMessage());
+            }
             // Kayıt başarısız olursa yeniden çizim kutuyu gerçek duruma döndürür
             refresh();
         });
@@ -441,6 +451,7 @@ public class HomeScreen extends BorderPane {
         double progressLength = circumference * safePercent / 100.0;
         progress.getStrokeDashArray().addAll(progressLength, circumference - progressLength);
         progress.setRotate(-90);
+        progress.setVisible(safePercent > 0);
 
         VBox texts = new VBox(label("%" + safePercent, 22, true, TEXT), label("Tamamlandı", 11, false, MUTED));
         texts.setAlignment(Pos.CENTER);

@@ -38,7 +38,12 @@ public final class Navigator {
     public static HomeScreen goHome(Scene scene) {
         HomeScreen home = new HomeScreen();
         home.setOnNewGoal(() -> openGoalAdd(scene));
-        home.setOnGoToUrgentTask(() -> openTaskEdit(scene, TaskService.getInstance().getMostUrgent()));
+        home.setOnGoToUrgentTask(() -> {
+            Task urgent = TaskService.getInstance().getMostUrgent();
+            if (urgent != null) {
+                openTaskEdit(scene, urgent);
+            }
+        });
         home.setOnAddTask(() -> openTaskAdd(scene));
         home.setOnOpenProgress(() -> openProgress(scene));
         scene.setRoot(home);
@@ -71,7 +76,9 @@ public final class Navigator {
             // Hedef listesine dönüldüyse yeni hedef seçili gelir; yeni hedef listenin sonundadır
             if (back == null || scene.getRoot() instanceof GoalScreen) {
                 int last = GoalService.getInstance().listGoals().size() - 1;
-                openGoals(scene, GoalService.getInstance().listGoals().get(last));
+                if (last >= 0) {
+                    openGoals(scene, GoalService.getInstance().listGoals().get(last));
+                }
             }
         });
         scene.setRoot(form);
@@ -131,7 +138,6 @@ public final class Navigator {
             throw new UncheckedIOException(e);
         }
         ProfileScreen controller = loader.getController();
-        controller.setOnSaved(beforeProfile);
         scene.setRoot(profile);
         profilePage = () -> openProfile(scene);
         lastPage = profilePage;
@@ -140,6 +146,9 @@ public final class Navigator {
 
     // Çıkış yapar ve giriş ekranına döner
     public static Parent logout(Scene scene) {
+        lastPage = null;
+        profilePage = null;
+        beforeProfile = null;
         try {
             UserService.getInstance().logout();
         } catch (RuntimeException e) {

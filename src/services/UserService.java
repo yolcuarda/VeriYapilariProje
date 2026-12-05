@@ -20,7 +20,8 @@ public class UserService {
         SUCCESS("Kayıt başarılı. Giriş yapabilirsin."),
         PROFILE_UPDATED("Profil güncellendi."),
         NOT_LOGGED_IN("Önce giriş yapmalısın."),
-        EMPTY_FIELDS("Kullanıcı adı, ad soyad ve şifre boş olamaz."),
+        EMPTY_FIELDS("Tüm alanları doldur."),
+        EMPTY_PROFILE_FIELDS("Ad soyad, e-posta ve büyük hedef boş olamaz."),
         INVALID_EMAIL("Geçerli bir e-posta gir."),
         INVALID_CHARACTER("Alanlarda " + Validator.SEPARATOR + " karakteri kullanılamaz."),
         INVALID_NAME("Ad soyad yalnızca harflerden oluşmalı, sayı içeremez."),
@@ -78,17 +79,21 @@ public class UserService {
     // Ekran da kontrol eder; burada tekrar edilmesi hatalı kaydı kesin olarak önler
     public Result register(String username, String fullName, String email, String bigGoal,
                            String password, String passwordAgain) {
-        if (!Validator.isNotBlank(username) || !Validator.isNotBlank(fullName) || !Validator.isNotBlank(password)) {
+        if (!Validator.isNotBlank(username) || !Validator.isNotBlank(fullName)
+                || !Validator.isNotBlank(email) || !Validator.isNotBlank(bigGoal)
+                || !Validator.isNotBlank(password)) {
             return Result.EMPTY_FIELDS;
         }
         if (Validator.containsSeparator(username) || Validator.containsSeparator(fullName)
-                || Validator.containsSeparator(email) || Validator.containsSeparator(bigGoal)) {
+                || Validator.containsSeparator(email) || Validator.containsSeparator(bigGoal)
+                || Validator.containsControlChar(username) || Validator.containsControlChar(fullName)
+                || Validator.containsControlChar(email) || Validator.containsControlChar(bigGoal)) {
             return Result.INVALID_CHARACTER;
         }
         if (!Validator.isValidName(TextUtils.trim(fullName))) {
             return Result.INVALID_NAME;
         }
-        if (Validator.isNotBlank(email) && !TextUtils.contains(email, '@')) {
+        if (!Validator.isValidEmail(email)) {
             return Result.INVALID_EMAIL;
         }
         if (!Validator.isValidPassword(password)) {
@@ -103,7 +108,7 @@ public class UserService {
         }
 
         User user = new User(key, hashPassword(password), TextUtils.trim(fullName),
-                email == null ? "" : TextUtils.trim(email), bigGoal == null ? "" : TextUtils.trim(bigGoal));
+                TextUtils.trim(email), TextUtils.trim(bigGoal));
         String code = generateCode();
         user.setRecoveryHash(hashPassword(normalizeCode(code)));
         users.put(key, user);
@@ -187,22 +192,24 @@ public class UserService {
         if (currentUser == null) {
             return Result.NOT_LOGGED_IN;
         }
-        if (!Validator.isNotBlank(fullName)) {
-            return Result.EMPTY_FIELDS;
+        if (!Validator.isNotBlank(fullName) || !Validator.isNotBlank(email) || !Validator.isNotBlank(bigGoal)) {
+            return Result.EMPTY_PROFILE_FIELDS;
         }
         if (Validator.containsSeparator(fullName) || Validator.containsSeparator(email)
-                || Validator.containsSeparator(bigGoal)) {
+                || Validator.containsSeparator(bigGoal)
+                || Validator.containsControlChar(fullName) || Validator.containsControlChar(email)
+                || Validator.containsControlChar(bigGoal)) {
             return Result.INVALID_CHARACTER;
         }
         if (!Validator.isValidName(TextUtils.trim(fullName))) {
             return Result.INVALID_NAME;
         }
-        if (Validator.isNotBlank(email) && !TextUtils.contains(email, '@')) {
+        if (!Validator.isValidEmail(email)) {
             return Result.INVALID_EMAIL;
         }
         String oldName = currentUser.setFullName(TextUtils.trim(fullName));
-        String oldEmail = currentUser.setEmail(email == null ? "" : TextUtils.trim(email));
-        String oldBigGoal = currentUser.setBigGoal(bigGoal == null ? "" : TextUtils.trim(bigGoal));
+        String oldEmail = currentUser.setEmail(TextUtils.trim(email));
+        String oldBigGoal = currentUser.setBigGoal(TextUtils.trim(bigGoal));
         if (!fileManager.saveUsers(users)) {
             // Dosyaya yazılamayan değişiklik ekranda da kalmasın
             currentUser.setFullName(oldName);

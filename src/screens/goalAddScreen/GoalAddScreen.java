@@ -33,13 +33,14 @@ import utils.DateUtils;
 import utils.InputMask;
 import utils.Validator;
 
+import java.time.LocalDate;
+
 // Hedef ekleme ve düzenleme formu (Görev Ekle ekranı gibi: solda form, sağda canlı önizleme).
 // Çıkış için üstte "Çıkış" butonu vardır, pencere çarpısına gerek yoktur.
 // Ekran sadece alanları kontrol eder, kaydetme işi GoalService'e aittir.
 public class GoalAddScreen extends BorderPane {
 
-    private static final int MAX_NAME_LENGTH = 60;
-    private static final int MAX_HOURS = 1000;
+    private static final int MAX_NAME_LENGTH = GoalService.MAX_TITLE_LENGTH;
     private static final String[] PRIORITIES = {"Düşük", "Orta", "Yüksek", "Acil"};
 
     private final TextField nameField = field("Örn: Finale kadar 40 saat Veri Yapıları çalışmak");
@@ -74,6 +75,9 @@ public class GoalAddScreen extends BorderPane {
 
         InputFormat.date(startField);
         InputFormat.date(endField);
+        InputFormat.integer(hoursField, 5);
+        messageLabel.setWrapText(true);
+        saveButton.setDefaultButton(true);
         descriptionArea.setPromptText("Hedefin hakkında kısa bir açıklama (isteğe bağlı)");
         descriptionArea.setPrefRowCount(3);
         descriptionArea.setWrapText(true);
@@ -111,7 +115,8 @@ public class GoalAddScreen extends BorderPane {
         descriptionArea.setText(goal.getDescription());
         startField.setText(DateUtils.format(goal.getStartDate()));
         endField.setText(DateUtils.format(goal.getEndDate()));
-        hoursField.setText("" + goal.getTargetMinutes() / 60);
+        int hours = (goal.getTargetMinutes() + 59) / 60;
+        hoursField.setText("" + (hours < 1 ? 1 : hours));
         selectedPriority = goal.getPriority().getLabel();
         headerLabel.setText("Hedefi düzenle.");
         saveButton.setText("Değişiklikleri Kaydet");
@@ -250,9 +255,22 @@ public class GoalAddScreen extends BorderPane {
             return;
         }
 
+        LocalDate startDate = DateUtils.parse(start);
+        LocalDate endDate = DateUtils.parse(end);
+        LocalDate today = LocalDate.now();
+        boolean pastDate = editedGoal == null
+                ? (startDate.isBefore(today) || endDate.isBefore(today))
+                : ((startDate.isBefore(today) && !startDate.equals(editedGoal.getStartDate()))
+                        || (endDate.isBefore(today) && !endDate.equals(editedGoal.getEndDate())));
+        if (pastDate) {
+            showError("Hedef tarihi bugünden önce olamaz.");
+            return;
+        }
+
         int hours = parseNumber(hoursField.getText() == null ? "" : hoursField.getText().trim());
-        if (hours < 1 || hours > MAX_HOURS) {
-            showError("Hedef süre 1 ile " + MAX_HOURS + " saat arasında bir sayı olmalı.");
+        int maxHours = GoalService.maxHoursForRange(startDate, endDate);
+        if (hours < 1 || hours > maxHours) {
+            showError("Hedef süre 1 ile " + maxHours + " saat arasında olmalı.");
             return;
         }
 
@@ -260,10 +278,8 @@ public class GoalAddScreen extends BorderPane {
         models.Priority priority = models.Priority.fromLabel(selectedPriority);
         GoalService service = GoalService.getInstance();
         GoalService.Result result = editedGoal == null
-                ? service.addGoal(name, description, DateUtils.parse(start), DateUtils.parse(end),
-                        hours * 60, priority)
-                : service.updateGoal(editedGoal, name, description, DateUtils.parse(start), DateUtils.parse(end),
-                        hours * 60, priority);
+                ? service.addGoal(name, description, startDate, endDate, hours * 60, priority)
+                : service.updateGoal(editedGoal, name, description, startDate, endDate, hours * 60, priority);
         if (result != GoalService.Result.SUCCESS) {
             showError(result.getMessage());
             return;
@@ -274,6 +290,11 @@ public class GoalAddScreen extends BorderPane {
     }
 
     private void clearForm() {
+        if (editedGoal != null) {
+            editGoal(editedGoal);
+            messageLabel.setText("");
+            return;
+        }
         nameField.clear();
         descriptionArea.clear();
         startField.clear();

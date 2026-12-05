@@ -3,6 +3,7 @@ package screens.progressScreen;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
@@ -23,6 +24,7 @@ import models.Goal;
 import screens.AppHeader;
 import screens.BackButton;
 import screens.Sidebar;
+import screens.StudySessionDialog;
 import static screens.Theme.AMBER;
 import static screens.Theme.BANNER;
 import static screens.Theme.BG;
@@ -56,7 +58,14 @@ public class ProgressScreen extends BorderPane {
         setLeft(new Sidebar("progress"));
 
         GridPane bottom = createBottom();
-        HBox backRow = new HBox(new BackButton());
+        Button addStudy = Ui.button("+ Süre Ekle", PRIMARY);
+        addStudy.setOnAction(e -> {
+            new StudySessionDialog().showAndWait();
+            refresh();
+        });
+        Region backSpacer = new Region();
+        HBox.setHgrow(backSpacer, Priority.ALWAYS);
+        HBox backRow = new HBox(new BackButton(), backSpacer, addStudy);
         backRow.setAlignment(Pos.CENTER_LEFT);
         VBox main = new VBox(16, new AppHeader(), backRow, createBanner(), createStatRow(), bottom);
         VBox.setVgrow(bottom, Priority.ALWAYS);
@@ -80,10 +89,13 @@ public class ProgressScreen extends BorderPane {
         overdueTasksValue.setStyle(valueStyle(overdueTasks > 0 ? RED : GREEN));
         ringHolder.getChildren().setAll(createRing(service.getOverallPercent()));
 
+        goalListContainer.getChildren().clear();
         int index = 0;
         for (Goal goal : GoalService.getInstance().listGoals()) {
+            String detail = "Çalışılan: " + Ui.duration(service.getStudiedMinutes(goal))
+                    + " / " + Ui.duration(goal.getTargetMinutes());
             goalListContainer.getChildren().add(createGoalItem(goal.getTitle(),
-                    service.getCompletionPercent(goal), GOAL_COLORS[index % GOAL_COLORS.length]));
+                    service.getCompletionPercent(goal), detail, GOAL_COLORS[index % GOAL_COLORS.length]));
             index++;
         }
         if (index == 0) {
@@ -162,8 +174,8 @@ public class ProgressScreen extends BorderPane {
         return bottom;
     }
 
-    // Renkli nokta + hedef adı + yüzde, altında ilerleme çubuğu
-    private VBox createGoalItem(String name, int percent, String color) {
+    // Renkli nokta + hedef adı + yüzde, altında ilerleme çubuğu ve çalışılan süre
+    private VBox createGoalItem(String name, int percent, String detail, String color) {
         int safePercent = Ui.clamp(percent);
 
         Circle dot = new Circle(5, Color.web(color));
@@ -174,7 +186,7 @@ public class ProgressScreen extends BorderPane {
         HBox head = new HBox(10, dot, nameLabel, spacer, label("%" + safePercent, 14, true, MUTED));
         head.setAlignment(Pos.CENTER_LEFT);
 
-        return new VBox(8, head, Ui.bar(safePercent, color, 12));
+        return new VBox(6, head, label(detail, 11, false, MUTED), Ui.bar(safePercent, color, 12));
     }
 
     private StackPane createRing(int percent) {
@@ -191,6 +203,7 @@ public class ProgressScreen extends BorderPane {
         arc.setStroke(Color.web(GREEN));
         arc.setStrokeWidth(14);
         arc.setStrokeLineCap(StrokeLineCap.ROUND);
+        arc.setVisible(safePercent > 0);
 
         VBox texts = new VBox(label("%" + safePercent, 28, true, TEXT), label("Tamamlandı", 13, false, MUTED));
         texts.setAlignment(Pos.CENTER);

@@ -38,10 +38,10 @@ public class LoginScreen {
         String password = passwordField.getText();
 
         if (!Validator.isNotBlank(username) || !Validator.isNotBlank(password)){
-            messageLabel.setText("Kullanıcı adı ve şifre boş olamaz. ");
+            messageLabel.setText("Kullanıcı adı ve şifre boş olamaz.");
         } else if (UserService.getInstance().login(username, password) == null) {
 
-            messageLabel.setText("Kullanıcı adı veya şifre hatalı. ");
+            messageLabel.setText("Kullanıcı adı veya şifre hatalı.");
             passwordField.clear();
         }
         else {

@@ -20,6 +20,8 @@ public class App extends Application {
         // Windows'un başlık çubuğu da uygulama gibi koyu olsun
         scene.getPreferences().setColorScheme(ColorScheme.DARK);
         stage.setScene(scene);
+        stage.setMinWidth(980);
+        stage.setMinHeight(640);
         // Başlık çubuğu küçük, görev çubuğu büyük simge ister
         stage.getIcons().addAll(Logo.icon(16), Logo.icon(32), Logo.icon(64), Logo.icon(256));
         stage.show();
