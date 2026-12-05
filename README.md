@@ -24,6 +24,10 @@ Veri Yapıları dersi proje ödevi.
 | `test` | Veri yapısı ve servis testleri | Test |
 | `docs` | Rapor, diyagramlar | Herkes |
 
+## Diyagramlar
+
+Sınıf, servis ve akış diyagramları: [docs/UML.md](docs/UML.md)
+
 ## Kurulum ve çalıştırma
 
 Arayüz **JavaFX 25** ile yazılıyor. Proje Maven ile yönetiliyor; JavaFX ilk derlemede otomatik indirilir, ayrıca bir şey kurmanız gerekmez. Bilgisayarınızda Maven kurulu olması da gerekmez (`mvnw` betikleri projede).
