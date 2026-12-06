@@ -4,6 +4,7 @@ import datastructures.MyLinkedList;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 // Öncelik kuyruğu elemanları kıyaslayabilsin diye Comparable
@@ -58,6 +59,12 @@ public class Task implements Comparable<Task> {
     }
     public MyLinkedList<StudySession> getSessions() {
         return sessions;
+    }
+
+    public boolean isOverdue(LocalDateTime now) {
+        boolean endsAtMidnight = endTime.equals(LocalTime.MIDNIGHT) && !startTime.equals(LocalTime.MIDNIGHT);
+        LocalDateTime end = endsAtMidnight ? dueDate.plusDays(1).atStartOfDay() : dueDate.atTime(endTime);
+        return end.isBefore(now);
     }
 
     // Ayrı alan olarak tutulmaz; saatler değişince süre de kendiliğinden doğru kalır

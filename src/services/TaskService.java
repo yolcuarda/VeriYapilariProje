@@ -9,12 +9,12 @@ import models.Priority;
 import models.Task;
 import models.TaskStatus;
 import models.User;
-import utils.DateUtils;
 import utils.TextUtils;
 import utils.Validator;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 // Görev işlemleri ve geri alma burada toplanır ki her değişiklik aynı yoldan kaydedilsin
@@ -69,7 +69,7 @@ public class TaskService {
     private final MyHashMap<String, MyStack<Change>> history = new MyHashMap<>();
 
     public TaskService(GoalService goalService) {
-        this(goalService, Clock.systemDefaultZone());
+        this(goalService, goalService.clock());
     }
 
     TaskService(GoalService goalService, Clock clock) {
@@ -124,15 +124,14 @@ public class TaskService {
         if (check != Result.SUCCESS) {
             return check;
         }
-        TaskStatus nextStatus = task.getStatus();
-        if (nextStatus == TaskStatus.GECIKTI && !DateUtils.isOverdue(dueDate, LocalDate.now(clock))) {
-            nextStatus = TaskStatus.BEKLIYOR;
-        }
         // Aynı nesne değiştiği için eski ve yeni hâl ayrı kopyalarda saklanır
         Task before = new Task(task.getId(), task.getTitle(), task.getDescription(), task.getPriority(),
                 task.getDueDate(), task.getStartTime(), task.getEndTime(), task.getStatus());
         Task after = new Task(task.getId(), TextUtils.trim(title), GoalService.text(description), priority,
-                dueDate, startTime, endTime, nextStatus);
+                dueDate, startTime, endTime, task.getStatus());
+        if (after.getStatus() == TaskStatus.GECIKTI && !after.isOverdue(LocalDateTime.now(clock))) {
+            after.setStatus(TaskStatus.BEKLIYOR);
+        }
         int index = oldGoal.getTasks().indexOf(task);
 
         return perform(new Change(oldGoal, newGoal, () -> {
@@ -157,7 +156,7 @@ public class TaskService {
             return Result.NOT_FOUND;
         }
         TaskStatus effective = status;
-        if (effective == TaskStatus.BEKLIYOR && DateUtils.isOverdue(task.getDueDate(), LocalDate.now(clock))) {
+        if (effective == TaskStatus.BEKLIYOR && task.isOverdue(LocalDateTime.now(clock))) {
             effective = TaskStatus.GECIKTI;
         }
         if (task.getStatus() == effective) {

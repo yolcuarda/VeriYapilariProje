@@ -7,10 +7,10 @@ import models.Goal;
 import models.StudySession;
 import models.Task;
 import models.TaskStatus;
-import utils.DateUtils;
 import utils.Validator;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 // Yüzde ve toplamlar saklanmaz, her seferinde hesaplanır; böylece görevlerle hep uyumlu kalır
 public class ProgressService {
@@ -153,10 +153,10 @@ public class ProgressService {
     // Sayı yerine liste döner ki ekran hangi görevlerin geciktiğini de gösterebilsin
     public MyLinkedList<Task> getOverdueTasks() {
         MyLinkedList<Task> overdue = new MyLinkedList<>();
-        LocalDate today = LocalDate.now();
+        LocalDateTime now = goalService.now();
         for (Goal goal : goalService.listGoals()) {
             for (Task task : goal.getTasks()) {
-                if (task.getStatus() != TaskStatus.TAMAMLANDI && DateUtils.isOverdue(task.getDueDate(), today)) {
+                if (task.getStatus() != TaskStatus.TAMAMLANDI && task.isOverdue(now)) {
                     overdue.add(task);
                 }
             }

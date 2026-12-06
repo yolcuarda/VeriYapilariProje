@@ -36,10 +36,10 @@ public class StudyPlanServiceTest {
     void hazirla() {
         FileManager fm = new FileManager(klasor.resolve("users.csv"));
         users = new UserService(fm);
-        GoalService goals = new GoalService(users, fm);
         Clock sabahSaat8 = Clock.fixed(
                 bugun.atTime(8, 0).atZone(ZoneId.systemDefault()).toInstant(),
                 ZoneId.systemDefault());
+        GoalService goals = new GoalService(users, fm, sabahSaat8);
         tasks = new TaskService(goals, sabahSaat8);
         plan = new StudyPlanService(goals);
 
