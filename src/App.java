@@ -1,22 +1,24 @@
 import javafx.application.Application;
 import javafx.application.ColorScheme;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import screens.Logo;
-
-import java.io.IOException;
+import screens.Navigator;
+import services.UserService;
 
 public class App extends Application {
 
     @Override
-    public void start(Stage stage) throws IOException {
-        Parent loginScreen = FXMLLoader.load(App.class.getResource("/screens/loginScreen/LoginScreen.fxml"));
-
+    public void start(Stage stage) {
         stage.setTitle("VY-005 · Bireysel Çalışma Planı ve Hedef Takip Sistemi");
         // Ana ekran üç sütunlu olduğu için daha dar pencerede kartlar sığmıyor
-        Scene scene = new Scene(loginScreen, 1150, 720);
+        Scene scene = new Scene(new StackPane(), 1150, 720);
+        if (UserService.getInstance().restoreRememberedUser() != null) {
+            Navigator.goHome(scene);
+        } else {
+            Navigator.openLogin(scene);
+        }
         // Windows'un başlık çubuğu da uygulama gibi koyu olsun
         scene.getPreferences().setColorScheme(ColorScheme.DARK);
         stage.setScene(scene);

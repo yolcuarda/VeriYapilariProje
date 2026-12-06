@@ -30,6 +30,7 @@ public class FileManager {
     private final Path goalsFile;
     private final Path tasksFile;
     private final Path sessionsFile;
+    private final Path rememberFile;
 
     public FileManager() {
         this(Paths.get("src", "data", "users", "users.csv"));
@@ -41,6 +42,43 @@ public class FileManager {
         this.goalsFile = usersFile.resolveSibling("goals.csv");
         this.tasksFile = usersFile.resolveSibling("tasks.csv");
         this.sessionsFile = usersFile.resolveSibling("sessions.csv");
+        this.rememberFile = usersFile.resolveSibling("remember.txt");
+    }
+
+    // Hatırlanan kullanıcı adını okur; dosya yoksa veya boşsa null döndürür
+    public String loadRememberedUser() {
+        if (!Files.exists(rememberFile)) {
+            return null;
+        }
+        try {
+            String content = Files.readString(rememberFile, StandardCharsets.UTF_8);
+            String trimmed = TextUtils.trim(content);
+            return trimmed.length() == 0 ? null : trimmed;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    // Yalnızca kullanıcı adını saklar; şifre veya hash diske yazılmaz
+    public boolean saveRememberedUser(String username) {
+        if (username == null) {
+            return false;
+        }
+        String cleaned = TextUtils.trim(clean(username));
+        if (cleaned.length() == 0) {
+            return false;
+        }
+        return write(rememberFile, new StringBuilder(cleaned));
+    }
+
+    // Çıkışta veya oturum sıfırlandığında hatırlanan kullanıcı dosyasını siler
+    public boolean clearRememberedUser() {
+        try {
+            Files.deleteIfExists(rememberFile);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     // Dosyadaki kullanıcıları okur, dosya yoksa boş map döndürür

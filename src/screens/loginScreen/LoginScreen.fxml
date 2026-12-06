@@ -18,6 +18,7 @@
             <TextField fx:id="usernameField" promptText="Kullanıcı adın" style="-fx-font-size: 14px;" />
             <Label text="Şifre" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
             <PasswordField fx:id="passwordField" promptText="••••••" style="-fx-font-size: 14px;" />
+            <CheckBox fx:id="rememberCheckBox" text="Beni hatırla" style="-fx-font-size: 13px; -fx-text-fill: -muted;" />
             <Label fx:id="messageLabel" wrapText="true" style="-fx-font-size: 12px; -fx-text-fill: -red;" />
             <Button defaultButton="true" maxWidth="Infinity" onAction="#onLogin" text="Giriş Yap"
                     style="-fx-base: -primary; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 18;" />

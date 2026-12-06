@@ -37,3 +37,4 @@ bin/
 
 ### Kullanıcı verisi ###
 src/data/users/*.csv
+src/data/users/remember.txt
