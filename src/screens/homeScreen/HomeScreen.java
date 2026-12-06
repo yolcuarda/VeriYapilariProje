@@ -48,6 +48,7 @@ import services.TaskService;
 import utils.DateUtils;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 // Ana sayfa: karşılama bandı, bugünün planı, en acil görev, hızlı erişim,
 // güncellenebilir genel ilerleme ve son aktiviteler. Renkler Theme'den gelir.
@@ -150,8 +151,7 @@ public class HomeScreen extends BorderPane {
         top.setAlignment(Pos.CENTER_LEFT);
 
         String day = task.getDueDate().equals(LocalDate.now()) ? "Bugün" : DateUtils.format(task.getDueDate());
-        boolean overdue = task.getStatus() != TaskStatus.TAMAMLANDI
-                && DateUtils.isOverdue(task.getDueDate(), LocalDate.now());
+        boolean overdue = task.getStatus() != TaskStatus.TAMAMLANDI && task.isOverdue(LocalDateTime.now());
         String late = overdue ? " • Gecikti" : "";
         urgentBox.getChildren().addAll(top, label(day + " • " + timeRange(task) + late, 12, false, MUTED),
                 urgentTaskButton);

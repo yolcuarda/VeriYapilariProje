@@ -12,7 +12,9 @@ import utils.DateUtils;
 import utils.TextUtils;
 import utils.Validator;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 // Hedeflerin kuralları burada durur; ekran yanlış veri gönderse de kayıt bozulmaz
 public class GoalService {
@@ -52,16 +54,22 @@ public class GoalService {
 
     private final UserService userService;
     private final FileManager fileManager;
+    private final Clock clock;
     private int lastGoalId;
     private int lastTaskId;
 
     public GoalService(UserService userService, FileManager fileManager) {
+        this(userService, fileManager, Clock.systemDefaultZone());
+    }
+
+    GoalService(UserService userService, FileManager fileManager, Clock clock) {
         this.userService = userService;
         this.fileManager = fileManager;
+        this.clock = clock;
         if (fileManager.hasSavedGoals()) {
             fileManager.loadGoals(userService.getUsers());
         } else {
-            MockData.addSampleGoals(userService.getUsers().get(MockData.TEST_USERNAME), LocalDate.now());
+            MockData.addSampleGoals(userService.getUsers().get(MockData.TEST_USERNAME), LocalDate.now(clock));
         }
         // Yeni id'ler en büyük id'den devam eder, böylece iki kayıt aynı id'yi almaz
         userService.getUsers().forEach((username, user) -> {
@@ -93,18 +101,18 @@ public class GoalService {
         if (user == null) {
             return new MyLinkedList<>();
         }
-        LocalDate today = LocalDate.now();
+        LocalDateTime now = now();
         for (Goal goal : user.getGoals()) {
             for (Task task : goal.getTasks()) {
-                updateOverdue(task, today);
+                updateOverdue(task, now);
             }
         }
         return user.getGoals();
     }
 
     // Gecikme tarihe bağlıdır, kullanıcı bir şey yapmasa da değişir. Durum değiştiyse true döndürür.
-    private static boolean updateOverdue(Task task, LocalDate today) {
-        boolean overdue = DateUtils.isOverdue(task.getDueDate(), today);
+    private static boolean updateOverdue(Task task, LocalDateTime now) {
+        boolean overdue = task.isOverdue(now);
         if (overdue && task.getStatus() == TaskStatus.BEKLIYOR) {
             task.setStatus(TaskStatus.GECIKTI);
             return true;
@@ -228,7 +236,7 @@ public class GoalService {
         if (!Validator.isValidDateRange(startDate, endDate)) {
             return Result.INVALID_DATE_RANGE;
         }
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         if (self == null) {
             if (startDate.isBefore(today) || endDate.isBefore(today)) {
                 return Result.PAST_DATE;
@@ -275,6 +283,14 @@ public class GoalService {
     // Her değişiklikte kaydedilir, program aniden kapansa da veri kaybolmaz
     boolean save() {
         return fileManager.saveGoals(userService.getUsers());
+    }
+
+    Clock clock() {
+        return clock;
+    }
+
+    LocalDateTime now() {
+        return LocalDateTime.now(clock);
     }
 
     // TaskService geri alma yığınını kullanıcıya göre ayırabilsin diye

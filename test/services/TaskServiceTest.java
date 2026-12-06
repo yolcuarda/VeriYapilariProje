@@ -39,7 +39,7 @@ public class TaskServiceTest {
     private void ac() {
         FileManager fm = new FileManager(klasor.resolve("users.csv"));
         users = new UserService(fm);
-        goals = new GoalService(users, fm);
+        goals = new GoalService(users, fm, sabahSaat8);
         tasks = new TaskService(goals, sabahSaat8);
     }
 
