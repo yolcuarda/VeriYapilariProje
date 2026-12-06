@@ -22,7 +22,7 @@ public class UserService {
         NOT_LOGGED_IN("Önce giriş yapmalısın."),
         EMPTY_FIELDS("Tüm alanları doldur."),
         EMPTY_PROFILE_FIELDS("Ad soyad, e-posta ve büyük hedef boş olamaz."),
-        INVALID_EMAIL("Geçerli bir e-posta gir."),
+        INVALID_EMAIL("Geçerli bir e-posta gir (gmail, hotmail, outlook, yahoo, icloud, yandex veya .edu.tr)."),
         INVALID_CHARACTER("Alanlarda " + Validator.SEPARATOR + " karakteri kullanılamaz."),
         INVALID_NAME("Ad soyad yalnızca harflerden oluşmalı, sayı içeremez."),
         INVALID_PASSWORD("Şifre en az " + Validator.MIN_PASSWORD_LENGTH
@@ -59,6 +59,7 @@ public class UserService {
     private User currentUser;
     // Dosyada sadece hash durduğu için kod ekrana buradan bir kez verilir
     private String newRecoveryCode;
+    private boolean rememberFailed;
 
     public UserService(FileManager fileManager) {
         this.fileManager = fileManager;
@@ -135,15 +136,14 @@ public class UserService {
         if (user == null || !checkPassword(normalizeCode(code), user.getRecoveryHash())) {
             return Result.INVALID_RECOVERY;
         }
-        // Kullanılan kod geçersiz olur; başkası görmüşse ikinci kez işe yaramasın
+        // Kullanılan kod geçersiz olur; başkası görmüşse ikinci kez işe yaramasın.
+        // Hatırlanan oturum da kapanır ki şifresi çalınan hesaba eski cihazdan girilemesin.
         String oldPassword = user.setPasswordHash(hashPassword(password));
+        String oldRemember = user.setRememberHash("");
         if (!renewRecoveryCode(user)) {
             user.setPasswordHash(oldPassword);
+            user.setRememberHash(oldRemember);
             return Result.SAVE_FAILED;
-        }
-        String remembered = fileManager.loadRememberedUser();
-        if (remembered != null && TextUtils.equalsIgnoreCase(remembered, user.getUsername())) {
-            fileManager.clearRememberedUser();
         }
         return Result.PASSWORD_RESET;
     }
@@ -193,27 +193,57 @@ public class UserService {
             return null;
         }
         currentUser = user;
-        if (remember) {
-            fileManager.saveRememberedUser(user.getUsername());
-        } else {
-            fileManager.clearRememberedUser();
-        }
+        rememberFailed = remember ? !rememberUser(user) : !forgetUser(user);
         return user;
+    }
+
+    // Giriş başarılı olsa da hatırlama diske yazılamamış olabilir; ekran kullanıcıyı uyarabilsin
+    public boolean isRememberFailed() {
+        return rememberFailed;
     }
 
     // Önceki oturumda "Beni hatırla" seçilmişse kullanıcıyı otomatik giriş yaptırır
     public User restoreRememberedUser() {
-        String username = fileManager.loadRememberedUser();
-        if (!Validator.isNotBlank(username)) {
-            return null;
-        }
-        User user = users.get(TextUtils.toLower(TextUtils.trim(username)));
-        if (user == null) {
+        String[] saved = fileManager.loadRememberedUser();
+        User user = saved == null ? null : users.get(TextUtils.toLower(TextUtils.trim(saved[0])));
+        // Anahtar tutmuyorsa dosya elle değiştirilmiş ya da oturum kapatılmıştır; bir daha denenmesin
+        if (user == null || !checkPassword(saved[1], user.getRememberHash())) {
             fileManager.clearRememberedUser();
             return null;
         }
         currentUser = user;
         return user;
+    }
+
+    // Anahtarın kendisi sadece kullanıcının dosyasında durur, kullanıcı tablosunda hash'i tutulur
+    private boolean rememberUser(User user) {
+        String token = generateToken();
+        String oldHash = user.setRememberHash(hashPassword(token));
+        if (!fileManager.saveUsers(users)) {
+            user.setRememberHash(oldHash);
+            fileManager.clearRememberedUser();
+            return false;
+        }
+        if (!fileManager.saveRememberedUser(user.getUsername(), token)) {
+            // Yarım kalan hatırlama bırakılmaz; tablo ve dosya birlikte temizlenir
+            forgetUser(user);
+            return false;
+        }
+        return true;
+    }
+
+    // Dosya silinir ve anahtar geçersiz olur; dosyanın bir kopyası kalsa bile işe yaramaz
+    private boolean forgetUser(User user) {
+        boolean cleared = fileManager.clearRememberedUser();
+        if (user == null || user.getRememberHash().length() == 0) {
+            return cleared;
+        }
+        String oldHash = user.setRememberHash("");
+        if (!fileManager.saveUsers(users)) {
+            user.setRememberHash(oldHash);
+            return false;
+        }
+        return cleared;
     }
 
     // Kullanıcı adı değişmez, çünkü hem MyHashMap'te hem dosyada anahtar olarak kullanılır
@@ -258,7 +288,7 @@ public class UserService {
     public User logout() {
         User old = currentUser;
         currentUser = null;
-        fileManager.clearRememberedUser();
+        forgetUser(old);
         return old;
     }
 
@@ -282,6 +312,13 @@ public class UserService {
             code.append(CODE_CHARS.charAt(random.nextInt(CODE_CHARS.length())));
         }
         return code.toString();
+    }
+
+    // 32 rastgele bayt tahmin edilemez; elle yazılması gerekmediği için kurtarma kodundan uzundur
+    private static String generateToken() {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
     }
 
     // Küçük harf, boşluk veya eksik tire yüzünden doğru kod reddedilmesin

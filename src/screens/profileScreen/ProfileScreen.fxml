@@ -61,7 +61,7 @@
                                 <Label text="Gün seri" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                             </VBox>
                             <VBox HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: -inner; -fx-background-radius: 10; -fx-padding: 12 14;">
-                                <Label fx:id="overallLabel" text="%0" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -text;" />
+                                <Label fx:id="overallLabel" text="\%0" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -text;" />
                                 <Label text="Genel" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
                             </VBox>
                         </HBox>

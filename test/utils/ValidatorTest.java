@@ -124,7 +124,7 @@ public class ValidatorTest {
     // isValidEmail
     @Test
     void isValidEmail_gecerliAdresler() {
-        assertTrue(Validator.isValidEmail("arda@ornek.com"));
+        assertTrue(Validator.isValidEmail("arda@gmail.com"));
         assertTrue(Validator.isValidEmail("ali.veli+1@uni.edu.tr"));
     }
 
@@ -139,6 +139,29 @@ public class ValidatorTest {
         assertFalse(Validator.isValidEmail("arda..x@mail.com"));
         assertFalse(Validator.isValidEmail("arda@a@b.com"));
         assertFalse(Validator.isValidEmail("arda@mail.12"));
+    }
+
+    @Test
+    void isValidEmail_bilinenSaglayicilarKabulEdilir() {
+        assertTrue(Validator.isValidEmail("arda@hotmail.com"));
+        assertTrue(Validator.isValidEmail("arda@outlook.com"));
+        assertTrue(Validator.isValidEmail("arda@yahoo.com"));
+        assertTrue(Validator.isValidEmail("arda@icloud.com"));
+        assertTrue(Validator.isValidEmail("arda@yandex.com"));
+        assertTrue(Validator.isValidEmail("Arda@GMAIL.COM"));
+        assertTrue(Validator.isValidEmail("ogrenci@ogr.ktu.edu.tr"));
+    }
+
+    @Test
+    void isValidEmail_uydurmaAlanAdlariReddedilir() {
+        assertFalse(Validator.isValidEmail("asdf@qwe.xy"));
+        assertFalse(Validator.isValidEmail("arda@ornek.com"));
+        assertFalse(Validator.isValidEmail("arda@gmial.com"));
+        assertFalse(Validator.isValidEmail("arda@gmail.con"));
+        assertFalse(Validator.isValidEmail("arda@gmail.com.tr"));
+        assertFalse(Validator.isValidEmail("arda@fakegmail.com"));
+        assertFalse(Validator.isValidEmail("arda@edu.tr"));
+        assertFalse(Validator.isValidEmail("arda@okuledu.tr"));
     }
 
     // isValidTimeRange

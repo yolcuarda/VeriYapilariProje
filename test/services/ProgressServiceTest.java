@@ -42,7 +42,7 @@ public class ProgressServiceTest {
         tasks = new TaskService(goals, sabahSaat8);
         progress = new ProgressService(goals);
 
-        users.register("ali", "Ali", "ali@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        users.register("ali", "Ali", "ali@gmail.com", "BM", "Sifre.12", "Sifre.12");
         users.login("ali", "Sifre.12");
         goals.addGoal("A", "", bugun, bugun.plusDays(20), 600, Priority.ORTA);
         goals.addGoal("B", "", bugun, bugun.plusDays(20), 600, Priority.ORTA);

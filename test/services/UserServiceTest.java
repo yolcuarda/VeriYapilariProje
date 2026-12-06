@@ -6,6 +6,7 @@ import models.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,34 +30,34 @@ public class UserServiceTest {
     void gecerliKayitSuccessDoner() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.SUCCESS,
-                s.register("arda", "Arda Yolcu", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12"));
+                s.register("arda", "Arda Yolcu", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12"));
     }
 
     @Test
     void bosAlanEmptyFieldsDoner() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.EMPTY_FIELDS,
-                s.register("", "Arda", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12"));
+                s.register("", "Arda", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12"));
         assertEquals(UserService.Result.EMPTY_FIELDS,
-                s.register("arda", "   ", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12"));
+                s.register("arda", "   ", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12"));
         assertEquals(UserService.Result.EMPTY_FIELDS,
                 s.register("arda", "Arda", " ", "BM", "Sifre.12", "Sifre.12"));
         assertEquals(UserService.Result.EMPTY_FIELDS,
-                s.register("arda", "Arda", "arda@ornek.com", "", "Sifre.12", "Sifre.12"));
+                s.register("arda", "Arda", "arda@gmail.com", "", "Sifre.12", "Sifre.12"));
     }
 
     @Test
     void kisaSifreInvalidPasswordDoner() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.INVALID_PASSWORD,
-                s.register("arda", "Arda", "arda@ornek.com", "BM", "12345", "12345"));
+                s.register("arda", "Arda", "arda@gmail.com", "BM", "12345", "12345"));
     }
 
     @Test
     void sifrelerUyusmazsaPasswordMismatchDoner() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.PASSWORD_MISMATCH,
-                s.register("arda", "Arda", "arda@ornek.com", "BM", "Sifre.12", "Baska.12"));
+                s.register("arda", "Arda", "arda@gmail.com", "BM", "Sifre.12", "Baska.12"));
     }
 
     @Test
@@ -75,15 +76,15 @@ public class UserServiceTest {
     @Test
     void ayniKullaniciAdiBuyukKucukHarfFarkiylaDaAlinmisSayilir() {
         UserService s = yeniServis();
-        s.register("arda", "Arda", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        s.register("arda", "Arda", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12");
         assertEquals(UserService.Result.USERNAME_TAKEN,
-                s.register("ARDA", "Başka", "baska@ornek.com", "BM", "Sifre.12", "Sifre.12"));
+                s.register("ARDA", "Başka", "baska@gmail.com", "BM", "Sifre.12", "Sifre.12"));
     }
 
     @Test
     void sifreDuzMetinOlarakSaklanmaz() {
         UserService s = yeniServis();
-        s.register("arda", "Arda", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        s.register("arda", "Arda", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12");
         User u = assertInstanceOf(User.class, s.login("arda", "Sifre.12"));
         assertNotEquals("Sifre.12", u.getPasswordHash());
         assertTrue(u.getPasswordHash().contains(":"));
@@ -94,7 +95,7 @@ public class UserServiceTest {
     @Test
     void dogruSifreyleGirisKullaniciDondurur() {
         UserService s = yeniServis();
-        s.register("arda", "Arda Yolcu", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        s.register("arda", "Arda Yolcu", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12");
         User u = assertInstanceOf(User.class, s.login("  Arda ", "Sifre.12"));
         assertEquals("arda", u.getUsername());
         assertSame(u, s.getCurrentUser());
@@ -103,7 +104,7 @@ public class UserServiceTest {
     @Test
     void yanlisSifreyleGirisNullDoner() {
         UserService s = yeniServis();
-        s.register("arda", "Arda", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        s.register("arda", "Arda", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12");
         assertNull(s.login("arda", "yanlis1"));
         assertNull(s.getCurrentUser());
     }
@@ -116,7 +117,7 @@ public class UserServiceTest {
     @Test
     void cikisYapincaAktifKullaniciNullOlur() {
         UserService s = yeniServis();
-        s.register("arda", "Arda", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        s.register("arda", "Arda", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12");
         User girisYapan = s.login("arda", "Sifre.12");
         assertSame(girisYapan, s.logout());
         assertNull(s.getCurrentUser());
@@ -131,14 +132,14 @@ public class UserServiceTest {
 
     @Test
     void programYenidenAcilincaKullaniciKalir() {
-        yeniServis().register("arda", "Arda", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        yeniServis().register("arda", "Arda", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12");
         UserService yeniden = yeniServis();
         assertInstanceOf(User.class, yeniden.login("arda", "Sifre.12"));
     }
 
     @Test
     void ayracIcerenKullaniciAdiKayittanSonraBozulmamali() {
-        UserService.Result sonuc = yeniServis().register("ali;veli", "Ali", "ali@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        UserService.Result sonuc = yeniServis().register("ali;veli", "Ali", "ali@gmail.com", "BM", "Sifre.12", "Sifre.12");
         UserService yeniden = yeniServis();
         // Ya kayıt reddedilmeli ya da yeniden açılınca aynı adla giriş yapılabilmeli
         assertTrue(sonuc != UserService.Result.SUCCESS || yeniden.login("ali;veli", "Sifre.12") != null,
@@ -149,11 +150,11 @@ public class UserServiceTest {
     void ayracVeKontrolKarakteriInvalidCharacterDoner() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.INVALID_CHARACTER,
-                s.register("ali;veli", "Ali", "ali@ornek.com", "BM", "Sifre.12", "Sifre.12"));
+                s.register("ali;veli", "Ali", "ali@gmail.com", "BM", "Sifre.12", "Sifre.12"));
         assertEquals(UserService.Result.INVALID_CHARACTER,
-                s.register("ali", "Ali;Veli", "ali@ornek.com", "BM", "Sifre.12", "Sifre.12"));
+                s.register("ali", "Ali;Veli", "ali@gmail.com", "BM", "Sifre.12", "Sifre.12"));
         assertEquals(UserService.Result.INVALID_CHARACTER,
-                s.register("ali\nveli", "Ali", "ali@ornek.com", "BM", "Sifre.12", "Sifre.12"));
+                s.register("ali\nveli", "Ali", "ali@gmail.com", "BM", "Sifre.12", "Sifre.12"));
         assertFalse(s.isUsernameTaken("ali;veli"));
     }
 
@@ -162,14 +163,14 @@ public class UserServiceTest {
     @Test
     void profilGuncellenirVeDosyadaKalir() {
         UserService s = yeniServis();
-        assertEquals(UserService.Result.NOT_LOGGED_IN, s.updateProfile("Ali", "ali@ornek.com", "BM"));
-        s.register("ali", "Ali", "ali@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        assertEquals(UserService.Result.NOT_LOGGED_IN, s.updateProfile("Ali", "ali@gmail.com", "BM"));
+        s.register("ali", "Ali", "ali@gmail.com", "BM", "Sifre.12", "Sifre.12");
         s.login("ali", "Sifre.12");
-        assertEquals(UserService.Result.EMPTY_PROFILE_FIELDS, s.updateProfile(" ", "ali@ornek.com", "BM"));
+        assertEquals(UserService.Result.EMPTY_PROFILE_FIELDS, s.updateProfile(" ", "ali@gmail.com", "BM"));
         assertEquals(UserService.Result.EMPTY_PROFILE_FIELDS, s.updateProfile("Ali", "", "BM"));
-        assertEquals(UserService.Result.EMPTY_PROFILE_FIELDS, s.updateProfile("Ali", "ali@ornek.com", " "));
+        assertEquals(UserService.Result.EMPTY_PROFILE_FIELDS, s.updateProfile("Ali", "ali@gmail.com", " "));
         assertEquals(UserService.Result.INVALID_EMAIL, s.updateProfile("Ali", "yanlis", "BM"));
-        assertEquals(UserService.Result.PROFILE_UPDATED, s.updateProfile("Ali Can", "alican@ornek.com", "Yazılım"));
+        assertEquals(UserService.Result.PROFILE_UPDATED, s.updateProfile("Ali Can", "alican@gmail.com", "Yazılım"));
         assertEquals("Ali Can", yeniServis().login("ali", "Sifre.12").getFullName());
     }
 
@@ -179,31 +180,31 @@ public class UserServiceTest {
     void zayifSifreInvalidPasswordDoner() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.INVALID_PASSWORD,
-                s.register("arda", "Arda", "arda@ornek.com", "BM", "123456", "123456"));
+                s.register("arda", "Arda", "arda@gmail.com", "BM", "123456", "123456"));
         assertEquals(UserService.Result.INVALID_PASSWORD,
-                s.register("arda", "Arda", "arda@ornek.com", "BM", "Sifre123", "Sifre123"));
+                s.register("arda", "Arda", "arda@gmail.com", "BM", "Sifre123", "Sifre123"));
     }
 
     @Test
     void adSoyaddaSayiInvalidNameDoner() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.INVALID_NAME,
-                s.register("arda", "Arda 3.5", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12"));
+                s.register("arda", "Arda 3.5", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12"));
     }
 
     @Test
     void kullaniciAdindaSayiVeOzelKarakterSerbest() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.SUCCESS,
-                s.register("arda_57!@#", "Arda", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12"));
+                s.register("arda_57!@#", "Arda", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12"));
     }
 
     @Test
     void profildeAdaSayiYazilamazVeEskiAdKorunur() {
         UserService s = yeniServis();
-        s.register("arda", "Arda", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        s.register("arda", "Arda", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12");
         s.login("arda", "Sifre.12");
-        assertEquals(UserService.Result.INVALID_NAME, s.updateProfile("Arda2", "arda@ornek.com", "BM"));
+        assertEquals(UserService.Result.INVALID_NAME, s.updateProfile("Arda2", "arda@gmail.com", "BM"));
         assertEquals("Arda", s.getCurrentUser().getFullName());
     }
 
@@ -211,7 +212,7 @@ public class UserServiceTest {
 
     private UserService ardaylaServis() {
         UserService s = yeniServis();
-        s.register("arda", "Arda", "arda@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        s.register("arda", "Arda", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12");
         return s;
     }
 
@@ -308,5 +309,51 @@ public class UserServiceTest {
         assertEquals(UserService.Result.PASSWORD_RESET,
                 s.resetPassword("arda", kod, "Yeni.123", "Yeni.123"));
         assertNull(yeniServis().restoreRememberedUser());
+    }
+
+    @Test
+    void dosyayaElleAdYazanSifresizGiremez() throws Exception {
+        ardaylaServis();
+        Path hatirla = klasor.resolve("remember.txt");
+        Files.writeString(hatirla, "arda");
+        assertNull(yeniServis().restoreRememberedUser());
+
+        Files.writeString(hatirla, "arda;uydurmaanahtar");
+        UserService s = yeniServis();
+        assertNull(s.restoreRememberedUser());
+        assertNull(s.getCurrentUser());
+        // Geçersiz dosya bir sonraki açılışta tekrar denenmesin diye silinir
+        assertFalse(Files.exists(hatirla));
+    }
+
+    @Test
+    void baskasininAnahtariylaAdDegistirilerekGirilemez() throws Exception {
+        UserService s = ardaylaServis();
+        s.register("veli", "Veli", "veli@gmail.com", "BM", "Sifre.12", "Sifre.12");
+        s.login("arda", "Sifre.12", true);
+
+        Path hatirla = klasor.resolve("remember.txt");
+        String anahtar = Files.readString(hatirla).split(";")[1];
+        Files.writeString(hatirla, "veli;" + anahtar);
+        assertNull(yeniServis().restoreRememberedUser());
+    }
+
+    @Test
+    void cikistanSonraEskiDosyaKopyasiIseYaramaz() throws Exception {
+        UserService s = ardaylaServis();
+        s.login("arda", "Sifre.12", true);
+        Path hatirla = klasor.resolve("remember.txt");
+        String kopya = Files.readString(hatirla);
+        s.logout();
+
+        Files.writeString(hatirla, kopya);
+        assertNull(yeniServis().restoreRememberedUser());
+    }
+
+    @Test
+    void basariliHatirlamadaUyariYok() {
+        UserService s = ardaylaServis();
+        s.login("arda", "Sifre.12", true);
+        assertFalse(s.isRememberFailed());
     }
 }

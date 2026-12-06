@@ -43,8 +43,8 @@ public class StudyPlanServiceTest {
         tasks = new TaskService(goals, sabahSaat8);
         plan = new StudyPlanService(goals);
 
-        users.register("ali", "Ali", "ali@ornek.com", "BM", "Sifre.12", "Sifre.12");
-        users.register("veli", "Veli", "veli@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        users.register("ali", "Ali", "ali@gmail.com", "BM", "Sifre.12", "Sifre.12");
+        users.register("veli", "Veli", "veli@gmail.com", "BM", "Sifre.12", "Sifre.12");
         users.login("ali", "Sifre.12");
         goals.addGoal("A", "", bugun, bugun.plusDays(20), 600, Priority.ORTA);
         goals.addGoal("B", "", bugun, bugun.plusDays(20), 600, Priority.ORTA);

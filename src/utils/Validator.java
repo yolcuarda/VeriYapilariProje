@@ -9,6 +9,12 @@ public class Validator {
 
     public static final int MIN_PASSWORD_LENGTH = 6;
     public static final char SEPARATOR = ';';
+    // Biçimi doğru ama uydurma adresler (asdf@qwe.xy) kayda girmesin diye sağlayıcı listesi tutulur
+    public static final String[] ALLOWED_EMAIL_DOMAINS = {
+            "gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "yandex.com"
+    };
+    // Üniversite adresleri okuldan okula değiştiği için tek tek yazılmaz, uzantıyla kabul edilir
+    public static final String EDU_EMAIL_SUFFIX = ".edu.tr";
 
     private Validator() {
     }
@@ -118,7 +124,22 @@ public class Validator {
         if (!isValidEmailLocal(trimmed, at)) {
             return false;
         }
-        return isValidEmailDomain(trimmed, at + 1);
+        return isValidEmailDomain(trimmed, at + 1)
+                && isAllowedEmailDomain(TextUtils.slice(trimmed, at + 1, trimmed.length()));
+    }
+
+    // Büyük harfle yazılan GMAIL.COM da kabul edilsin
+    private static boolean isAllowedEmailDomain(String domain) {
+        String lower = TextUtils.toLower(domain);
+        for (String allowed : ALLOWED_EMAIL_DOMAINS) {
+            if (lower.equals(allowed)) {
+                return true;
+            }
+        }
+        // Sadece ".edu.tr" yetmez, önünde okulun adı olmalı
+        int start = lower.length() - EDU_EMAIL_SUFFIX.length();
+        return start > 0 && lower.charAt(start - 1) != '.'
+                && TextUtils.slice(lower, start, lower.length()).equals(EDU_EMAIL_SUFFIX);
     }
 
     // 00:00 gün sonu sayılır: 20:00-00:00 geçerlidir, 00:00-00:00 geçersizdir

@@ -33,8 +33,8 @@ public class GoalServiceTest {
     @BeforeEach
     void hazirla() {
         ac();
-        users.register("ali", "Ali", "ali@ornek.com", "BM", "Sifre.12", "Sifre.12");
-        users.register("veli", "Veli", "veli@ornek.com", "BM", "Sifre.12", "Sifre.12");
+        users.register("ali", "Ali", "ali@gmail.com", "BM", "Sifre.12", "Sifre.12");
+        users.register("veli", "Veli", "veli@gmail.com", "BM", "Sifre.12", "Sifre.12");
         users.login("ali", "Sifre.12");
     }
 

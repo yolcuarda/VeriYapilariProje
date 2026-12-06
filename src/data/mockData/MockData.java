@@ -25,7 +25,7 @@ public class MockData {
     // Her çağrıda yeni nesne: testler birbirinin kullanıcısını değiştirmesin
     public static User testUser() {
         return new User(TEST_USERNAME, TEST_PASSWORD_HASH,
-                "Deneme Kullanıcı", "deneme@ornek.com", "Yazılım mühendisi olmak");
+                "Deneme Kullanıcı", "deneme@gmail.com", "Yazılım mühendisi olmak");
     }
 
     // Tarihler bugüne göre hesaplanır ki "bugün" ve "gecikmiş" örnekleri her zaman görünsün.
