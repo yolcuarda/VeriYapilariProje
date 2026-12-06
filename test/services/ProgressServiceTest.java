@@ -127,6 +127,37 @@ public class ProgressServiceTest {
     }
 
     @Test
+    void tamamlananGorevPlanlananSureKadarSayilir() {
+        Task t = ekle(a, "Okuma");
+        assertEquals(0, progress.getStudiedMinutes(a));
+        tasks.setStatus(t, TaskStatus.TAMAMLANDI);
+        assertEquals(60, progress.getStudiedMinutes(a));
+        assertEquals(60, progress.getTotalMinutes());
+    }
+
+    @Test
+    void tamamlananGorevdeDahaUzunKayitVarsaKayitSayilir() {
+        Task kisa = ekle(a, "Kisa");
+        Task uzun = ekle(b, "Uzun");
+        calis(kisa, 0, 20);
+        calis(uzun, 0, 90);
+        tasks.setStatus(kisa, TaskStatus.TAMAMLANDI);
+        tasks.setStatus(uzun, TaskStatus.TAMAMLANDI);
+        assertEquals(60, progress.getStudiedMinutes(a));
+        assertEquals(90, progress.getStudiedMinutes(b));
+    }
+
+    @Test
+    void tamamlandiGeriAlininceSureKayittanHesaplanir() {
+        Task t = ekle(a, "Okuma");
+        calis(t, 0, 20);
+        tasks.setStatus(t, TaskStatus.TAMAMLANDI);
+        assertEquals(60, progress.getStudiedMinutes(a));
+        assertEquals(TaskService.Result.UNDONE, tasks.undo());
+        assertEquals(20, progress.getStudiedMinutes(a));
+    }
+
+    @Test
     void hataliCalismaKaydiReddedilirVeEklenmez() {
         Task t = ekle(a, "Okuma");
         assertFalse(progress.addSession(t, -5, ""));

@@ -199,7 +199,7 @@ public class TaskServiceTest {
         assertTrue(progress.addSession(t, 45, "iyi geçti"));
         ac();
         users.login("ali", "Sifre.12");
-        assertEquals(45, new ProgressService(goals).getTotalMinutes());
+        assertEquals(90, new ProgressService(goals).getTotalMinutes());
     }
 
     private TaskService.Result dene(Goal goal, LocalDate tarih) {
