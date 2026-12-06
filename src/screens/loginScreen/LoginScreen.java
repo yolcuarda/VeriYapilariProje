@@ -9,6 +9,7 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import screens.Navigator;
 import screens.Theme;
+import screens.ThemedDialog;
 import services.UserService;
 import utils.Validator;
 
@@ -49,6 +50,9 @@ public class LoginScreen {
         else {
 
             messageLabel.setText("");
+            if (UserService.getInstance().isRememberFailed()) {
+                ThemedDialog.warn("Beni hatırla kaydedilemedi; bir sonraki açılışta yeniden giriş yapman gerekecek.");
+            }
             Navigator.goHome(root.getScene());
         }
     }

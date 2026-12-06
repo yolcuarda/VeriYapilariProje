@@ -30,7 +30,7 @@ public class FileManagerTest {
     void kaydedilenKullaniciAyniHaliyleOkunur() {
         FileManager fm = new FileManager(klasor.resolve("users.csv"));
         MyHashMap<String, User> users = new MyHashMap<>();
-        users.put("arda", new User("arda", "tuz:hash", "Arda Yolcu", "arda@ornek.com", "Mühendis olmak"));
+        users.put("arda", new User("arda", "tuz:hash", "Arda Yolcu", "arda@gmail.com", "Mühendis olmak"));
 
         assertTrue(fm.saveUsers(users));
 
@@ -39,7 +39,7 @@ public class FileManagerTest {
         assertEquals("arda", u.getUsername());
         assertEquals("tuz:hash", u.getPasswordHash());
         assertEquals("Arda Yolcu", u.getFullName());
-        assertEquals("arda@ornek.com", u.getEmail());
+        assertEquals("arda@gmail.com", u.getEmail());
         assertEquals("Mühendis olmak", u.getBigGoal());
     }
 
@@ -96,13 +96,40 @@ public class FileManagerTest {
     void hatirlananKullaniciKaydedilirOkunurVeSilinir() {
         FileManager fm = new FileManager(klasor.resolve("users.csv"));
         assertNull(fm.loadRememberedUser());
-        assertFalse(fm.saveRememberedUser(null));
-        assertFalse(fm.saveRememberedUser("   "));
+        assertFalse(fm.saveRememberedUser(null, "abc"));
+        assertFalse(fm.saveRememberedUser("   ", "abc"));
+        assertFalse(fm.saveRememberedUser("arda", "  "));
 
-        assertTrue(fm.saveRememberedUser("arda"));
-        assertEquals("arda", fm.loadRememberedUser());
+        assertTrue(fm.saveRememberedUser("arda", "abc123"));
+        assertArrayEquals(new String[]{"arda", "abc123"}, fm.loadRememberedUser());
 
         assertTrue(fm.clearRememberedUser());
         assertNull(fm.loadRememberedUser());
+    }
+
+    @Test
+    void anahtarsizHatirlamaDosyasiOkunmaz() throws Exception {
+        FileManager fm = new FileManager(klasor.resolve("users.csv"));
+        // Önceki sürüm yalnızca adı yazıyordu; o dosya otomatik giriş sağlamamalı
+        Files.writeString(klasor.resolve("remember.txt"), "arda");
+        assertNull(fm.loadRememberedUser());
+    }
+
+    @Test
+    void hatirlamaHashiDosyayaYazilirVeEskiSatirlarOkunur() throws Exception {
+        Path dosya = klasor.resolve("users.csv");
+        FileManager fm = new FileManager(dosya);
+        MyHashMap<String, User> users = new MyHashMap<>();
+        User arda = new User("arda", "tuz:hash", "Arda", "arda@gmail.com", "BM");
+        arda.setRememberHash("t:h");
+        users.put("arda", arda);
+        assertTrue(fm.saveUsers(users));
+        assertEquals("t:h", fm.loadUsers().get("arda").getRememberHash());
+
+        // 6 alanlı eski satır kaybolmamalı
+        Files.writeString(dosya, "veli;tuz:hash;Veli;veli@gmail.com;BM;kod" + System.lineSeparator());
+        User veli = fm.loadUsers().get("veli");
+        assertNotNull(veli);
+        assertEquals("", veli.getRememberHash());
     }
 }

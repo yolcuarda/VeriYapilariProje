@@ -14,6 +14,8 @@ public class User {
     private String bigGoal;
     // Boşsa kullanıcı henüz kurtarma kodu almamıştır
     private String recoveryHash = "";
+    // "Beni hatırla" anahtarının hash'i; boşsa bu kullanıcı için otomatik giriş kapalıdır
+    private String rememberHash = "";
     // Hedefler kullanıcının içinde durur, böylece kimse başkasının hedefini görmez
     private final MyLinkedList<Goal> goals = new MyLinkedList<>();
 
@@ -43,6 +45,9 @@ public class User {
     public String getRecoveryHash() {
         return recoveryHash;
     }
+    public String getRememberHash() {
+        return rememberHash;
+    }
     public MyLinkedList<Goal> getGoals() {
         return goals;
     }
@@ -56,6 +61,11 @@ public class User {
     public String setRecoveryHash(String recoveryHash) {
         String old = this.recoveryHash;
         this.recoveryHash = recoveryHash;
+        return old;
+    }
+    public String setRememberHash(String rememberHash) {
+        String old = this.rememberHash;
+        this.rememberHash = rememberHash;
         return old;
     }
     public String setFullName(String fullName) {

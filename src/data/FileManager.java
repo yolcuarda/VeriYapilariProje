@@ -45,30 +45,34 @@ public class FileManager {
         this.rememberFile = usersFile.resolveSibling("remember.txt");
     }
 
-    // Hatırlanan kullanıcı adını okur; dosya yoksa veya boşsa null döndürür
-    public String loadRememberedUser() {
+    // {kullanıcı adı, anahtar} döndürür; dosya yoksa veya biçim bozuksa (eski sürümün yalnız adı dahil) null
+    public String[] loadRememberedUser() {
         if (!Files.exists(rememberFile)) {
             return null;
         }
         try {
-            String content = Files.readString(rememberFile, StandardCharsets.UTF_8);
-            String trimmed = TextUtils.trim(content);
-            return trimmed.length() == 0 ? null : trimmed;
+            String content = TextUtils.trim(Files.readString(rememberFile, StandardCharsets.UTF_8));
+            String[] p = TextUtils.split(content, SEPARATOR);
+            if (p.length != 2 || p[0].length() == 0 || p[1].length() == 0) {
+                return null;
+            }
+            return p;
         } catch (IOException e) {
             return null;
         }
     }
 
-    // Yalnızca kullanıcı adını saklar; şifre veya hash diske yazılmaz
-    public boolean saveRememberedUser(String username) {
-        if (username == null) {
+    // Ad tek başına yazılmaz: anahtarı bilmeyen biri dosyaya ad yazarak başkasının hesabına giremesin
+    public boolean saveRememberedUser(String username, String token) {
+        if (username == null || token == null) {
             return false;
         }
-        String cleaned = TextUtils.trim(clean(username));
-        if (cleaned.length() == 0) {
+        String cleanedName = TextUtils.trim(clean(username));
+        String cleanedToken = TextUtils.trim(clean(token));
+        if (cleanedName.length() == 0 || cleanedToken.length() == 0) {
             return false;
         }
-        return write(rememberFile, new StringBuilder(cleaned));
+        return write(rememberFile, new StringBuilder(cleanedName).append(SEPARATOR).append(cleanedToken));
     }
 
     // Çıkışta veya oturum sıfırlandığında hatırlanan kullanıcı dosyasını siler
@@ -91,10 +95,12 @@ public class FileManager {
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] p = TextUtils.split(line, SEPARATOR);
-                // Kurtarma kodundan önceki kayıtlarda 5 alan vardı; atlanırsa o hesaplar silinmiş olurdu
-                if (p.length == 5 || p.length == 6) {
+                // Eski kayıtlarda 5 (kurtarma kodu öncesi) veya 6 (beni hatırla öncesi) alan vardı;
+                // atlanırsa o hesaplar silinmiş olurdu
+                if (p.length >= 5 && p.length <= 7) {
                     User user = new User(p[0], p[1], p[2], p[3], p[4]);
-                    user.setRecoveryHash(p.length == 6 ? p[5] : "");
+                    user.setRecoveryHash(p.length >= 6 ? p[5] : "");
+                    user.setRememberHash(p.length == 7 ? p[6] : "");
                     users.put(p[0], user);
                 }
             }
@@ -113,7 +119,8 @@ public class FileManager {
                 .append(clean(u.getFullName())).append(SEPARATOR)
                 .append(clean(u.getEmail())).append(SEPARATOR)
                 .append(clean(u.getBigGoal())).append(SEPARATOR)
-                .append(clean(u.getRecoveryHash())).append(System.lineSeparator()));
+                .append(clean(u.getRecoveryHash())).append(SEPARATOR)
+                .append(clean(u.getRememberHash())).append(System.lineSeparator()));
         return write(usersFile, sb);
     }
 
