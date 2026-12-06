@@ -14,6 +14,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
+import java.time.LocalDateTime;
 import models.Goal;
 import models.Task;
 import models.TaskStatus;
@@ -269,9 +270,14 @@ public class GoalScreen extends BorderPane {
         }
 
         int row = 1;
+        LocalDateTime now = LocalDateTime.now();
         for (Task task : selected.getTasks()) {
+            String status = task.getStatus().getLabel();
+            if (task.getStatus() == TaskStatus.DEVAM_EDIYOR && task.isOverdue(now)) {
+                status += " (Gecikti)";
+            }
             String[] cells = {task.getTitle(), task.getPriority().getLabel(), DateUtils.format(task.getDueDate()),
-                    Ui.duration(task.getEstimatedMinutes()), task.getStatus().getLabel()};
+                    Ui.duration(task.getEstimatedMinutes()), status};
             for (int c = 0; c < cells.length; c++) {
                 Region cell = createCell(cells[c], c);
                 cell.setCursor(Cursor.HAND);
@@ -343,7 +349,7 @@ public class GoalScreen extends BorderPane {
         if ("Tamamlandı".equals(status)) {
             return GREEN;
         }
-        if ("Gecikti".equals(status)) {
+        if (status.contains("Gecikti")) {
             return RED;
         }
         if ("Devam Ediyor".equals(status)) {
