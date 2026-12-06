@@ -14,6 +14,7 @@ classDiagram
         -String email
         -String bigGoal
         -String recoveryHash
+        -String rememberHash
         -MyLinkedList~Goal~ goals
     }
     class Goal {
@@ -37,6 +38,8 @@ classDiagram
         -TaskStatus status
         -MyLinkedList~StudySession~ sessions
         +compareTo(Task other) int
+        +isOverdue(now) boolean
+        +getEstimatedMinutes() int
     }
     class StudySession {
         -Task task
@@ -75,7 +78,9 @@ classDiagram
 - **Goal → Task (composition, dolu baklava):** Hedef silinince ona bağlı görevler de silinir.
 - **Task → StudySession (composition):** Çalışma kayıtları görevin listesinde durur, görev silinince onlar da gider.
 - **Task, Comparable'ı uygular:** Öncelik kuyruğunda sıralanabilmesi için. Önce öncelik (ACIL en önde), eşitse son tarih, o da eşitse başlangıç saati karşılaştırılır.
-- Şifre ve kurtarma kodu düz metin olarak değil, hash olarak saklanır.
+- Şifre, kurtarma kodu ve "Beni hatırla" anahtarı düz metin olarak değil, hash olarak saklanır.
+- `isOverdue(now)`: görevin tarihi ve bitiş saati geçmişse true döner. Bitiş saati 00:00 ise ertesi gün gece yarısı kabul edilir. Tamamlanan görevleri servisler gecikmiş saymaz.
+- `getStudiedMinutes(task)`: tamamlanan görev için kayıtlı süre ile planlanan süreden büyük olan sayılır.
 
 ## 2. Servisler ve veri yapıları
 
@@ -84,7 +89,8 @@ classDiagram
     direction LR
     class UserService {
         +register(...) Result
-        +login(username, password) User
+        +login(username, password, remember) User
+        +restoreRememberedUser() User
         +logout() User
         +updateProfile(...) Result
         +resetPassword(...) Result
@@ -108,8 +114,10 @@ classDiagram
         +getWeeklyPlan(day) MyQueue~Task~
     }
     class ProgressService {
-        +addSession(task, minutes, note) boolean
+        +recordSession(task, minutes, note) Result
         +getCompletionPercent(goal) int
+        +getStudiedMinutes(goal) int
+        +getStudiedMinutes(task) int
         +getTotalMinutes() int
         +getOverdueTasks() MyLinkedList~Task~
         +getRecentSessions(limit) MyLinkedList~StudySession~
