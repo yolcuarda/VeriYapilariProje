@@ -124,9 +124,18 @@ public class ProgressService {
     public int getStudiedMinutes(Goal goal) {
         int minutes = 0;
         for (Task task : goal.getTasks()) {
-            for (StudySession session : task.getSessions()) {
-                minutes += session.getMinutes();
-            }
+            minutes += getStudiedMinutes(task);
+        }
+        return minutes;
+    }
+
+    public int getStudiedMinutes(Task task) {
+        int minutes = 0;
+        for (StudySession session : task.getSessions()) {
+            minutes += session.getMinutes();
+        }
+        if (task.getStatus() == TaskStatus.TAMAMLANDI) {
+            return Math.max(minutes, task.getEstimatedMinutes());
         }
         return minutes;
     }
