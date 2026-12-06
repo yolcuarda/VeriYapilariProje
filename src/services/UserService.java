@@ -234,7 +234,11 @@ public class UserService {
 
     // Dosya silinir ve anahtar geçersiz olur; dosyanın bir kopyası kalsa bile işe yaramaz
     private boolean forgetUser(User user) {
-        boolean cleared = fileManager.clearRememberedUser();
+        boolean cleared = true;
+        String[] saved = fileManager.loadRememberedUser();
+        if (user == null || (saved != null && TextUtils.toLower(saved[0]).equals(TextUtils.toLower(user.getUsername())))) {
+            cleared = fileManager.clearRememberedUser();
+        }
         if (user == null || user.getRememberHash().length() == 0) {
             return cleared;
         }

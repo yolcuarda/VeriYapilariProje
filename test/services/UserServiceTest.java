@@ -47,6 +47,18 @@ public class UserServiceTest {
         assertNotNull(yeni.login("IŞIK", "Sifre.12"));
     }
 
+    @Test
+    void baskasininHatirlamasiBaskaGirisleriyleSilinmez() {
+        UserService s = yeniServis();
+        s.register("ali", "Ali", "ali@gmail.com", "BM", "Sifre.12", "Sifre.12");
+        s.register("veli", "Veli", "veli@gmail.com", "BM", "Sifre.12", "Sifre.12");
+        assertNotNull(s.login("ali", "Sifre.12", true));
+        assertNotNull(s.login("veli", "Sifre.12", false));
+        User geri = yeniServis().restoreRememberedUser();
+        assertNotNull(geri);
+        assertEquals("ali", geri.getUsername());
+    }
+
     // ---- kayıt ----
 
     @Test
