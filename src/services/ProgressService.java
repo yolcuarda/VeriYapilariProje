@@ -7,6 +7,7 @@ import models.Goal;
 import models.StudySession;
 import models.Task;
 import models.TaskStatus;
+import utils.DateUtils;
 import utils.Validator;
 
 import java.time.LocalDate;
@@ -152,9 +153,10 @@ public class ProgressService {
     // Sayı yerine liste döner ki ekran hangi görevlerin geciktiğini de gösterebilsin
     public MyLinkedList<Task> getOverdueTasks() {
         MyLinkedList<Task> overdue = new MyLinkedList<>();
+        LocalDate today = LocalDate.now();
         for (Goal goal : goalService.listGoals()) {
             for (Task task : goal.getTasks()) {
-                if (task.getStatus() == TaskStatus.GECIKTI) {
+                if (task.getStatus() != TaskStatus.TAMAMLANDI && DateUtils.isOverdue(task.getDueDate(), today)) {
                     overdue.add(task);
                 }
             }

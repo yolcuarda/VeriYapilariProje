@@ -153,6 +153,19 @@ public class TaskServiceTest {
     }
 
     @Test
+    void devamEdenGorevGecikinceDurumunuKorur() {
+        a.setStartDate(bugun.minusDays(10));
+        Task t = ekle(a, "eski", Priority.ORTA, bugun, 9);
+        assertEquals(TaskService.Result.SUCCESS, tasks.setStatus(t, TaskStatus.DEVAM_EDIYOR));
+        t.setDueDate(bugun.minusDays(1));
+        ProgressService progress = new ProgressService(goals);
+        assertEquals(1, progress.getOverdueTasks().size());
+        assertEquals(TaskStatus.DEVAM_EDIYOR, t.getStatus());
+        assertEquals(TaskService.Result.SUCCESS, tasks.setStatus(t, TaskStatus.TAMAMLANDI));
+        assertTrue(progress.getOverdueTasks().isEmpty());
+    }
+
+    @Test
     void gecmisTarihliGorevGecikir() {
         a.setStartDate(bugun.minusDays(10));
         Task t = ekle(a, "eski", Priority.ORTA, bugun, 9);

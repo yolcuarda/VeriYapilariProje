@@ -94,16 +94,10 @@ public class GoalService {
             return new MyLinkedList<>();
         }
         LocalDate today = LocalDate.now();
-        boolean changed = false;
         for (Goal goal : user.getGoals()) {
             for (Task task : goal.getTasks()) {
-                if (updateOverdue(task, today)) {
-                    changed = true;
-                }
+                updateOverdue(task, today);
             }
-        }
-        if (changed && fileManager.hasSavedGoals()) {
-            save();
         }
         return user.getGoals();
     }
@@ -111,8 +105,9 @@ public class GoalService {
     // Gecikme tarihe bağlıdır, kullanıcı bir şey yapmasa da değişir. Durum değiştiyse true döndürür.
     private static boolean updateOverdue(Task task, LocalDate today) {
         boolean overdue = DateUtils.isOverdue(task.getDueDate(), today);
-        if (overdue && task.getStatus() != TaskStatus.TAMAMLANDI) {
-            return task.setStatus(TaskStatus.GECIKTI) != TaskStatus.GECIKTI;
+        if (overdue && task.getStatus() == TaskStatus.BEKLIYOR) {
+            task.setStatus(TaskStatus.GECIKTI);
+            return true;
         } else if (!overdue && task.getStatus() == TaskStatus.GECIKTI) {
             // Son tarihi ileri alınan görev artık gecikmiş sayılmaz
             task.setStatus(TaskStatus.BEKLIYOR);
