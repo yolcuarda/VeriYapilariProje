@@ -150,7 +150,9 @@ public class HomeScreen extends BorderPane {
         top.setAlignment(Pos.CENTER_LEFT);
 
         String day = task.getDueDate().equals(LocalDate.now()) ? "Bugün" : DateUtils.format(task.getDueDate());
-        String late = task.getStatus() == TaskStatus.GECIKTI ? " • Gecikti" : "";
+        boolean overdue = task.getStatus() != TaskStatus.TAMAMLANDI
+                && DateUtils.isOverdue(task.getDueDate(), LocalDate.now());
+        String late = overdue ? " • Gecikti" : "";
         urgentBox.getChildren().addAll(top, label(day + " • " + timeRange(task) + late, 12, false, MUTED),
                 urgentTaskButton);
     }
@@ -389,8 +391,9 @@ public class HomeScreen extends BorderPane {
         VBox texts = new VBox(2, titleLabel, label(timeRange(task), 12, false, MUTED));
 
         check.setOnAction(e -> {
+            TaskStatus reopened = task.getSessions().isEmpty() ? TaskStatus.BEKLIYOR : TaskStatus.DEVAM_EDIYOR;
             TaskService.Result result = TaskService.getInstance().setStatus(
-                    task, check.isSelected() ? TaskStatus.TAMAMLANDI : TaskStatus.BEKLIYOR);
+                    task, check.isSelected() ? TaskStatus.TAMAMLANDI : reopened);
             if (result == TaskService.Result.SAVE_FAILED) {
                 ThemedDialog.warn(result.getMessage());
             }

@@ -291,7 +291,7 @@ public class GoalScreen extends BorderPane {
 
     // Tek tıkla ilerlesin diye durumlar sırayla döner. Geciken görev doğrudan tamamlanabilir.
     private static TaskStatus nextStatus(TaskStatus status) {
-        if (status == TaskStatus.BEKLIYOR) {
+        if (status == TaskStatus.BEKLIYOR || status == TaskStatus.GECIKTI) {
             return TaskStatus.DEVAM_EDIYOR;
         }
         return status == TaskStatus.TAMAMLANDI ? TaskStatus.BEKLIYOR : TaskStatus.TAMAMLANDI;
