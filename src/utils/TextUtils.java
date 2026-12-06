@@ -92,7 +92,7 @@ public class TextUtils {
         return switch (c) {
             case 'Ç' -> 'ç';
             case 'Ğ' -> 'ğ';
-            case 'İ' -> 'i';
+            case 'İ', 'ı' -> 'i';
             case 'Ö' -> 'ö';
             case 'Ş' -> 'ş';
             case 'Ü' -> 'ü';

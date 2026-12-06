@@ -24,6 +24,29 @@ public class UserServiceTest {
         return new UserService(new FileManager(dosya()));
     }
 
+    @Test
+    void kullaniciAdindaIVeNoktasizIAyniHesabiBulur() {
+        UserService s = yeniServis();
+        assertEquals(UserService.Result.SUCCESS,
+                s.register("ışık", "Işık Yılmaz", "isik@gmail.com", "BM", "Sifre.12", "Sifre.12"));
+        assertNotNull(s.login("IŞIK", "Sifre.12"));
+        s.logout();
+        assertNotNull(s.login("işik", "Sifre.12"));
+        assertEquals(UserService.Result.USERNAME_TAKEN,
+                s.register("IŞIK", "Başka Biri", "baska@gmail.com", "BM", "Sifre.12", "Sifre.12"));
+    }
+
+    @Test
+    void eskiKayittaNoktasizIIcerenAdYenidenAcilincaBulunur() throws Exception {
+        UserService ilk = yeniServis();
+        ilk.register("deneme2", "Eski Kayit", "eski@gmail.com", "BM", "Sifre.12", "Sifre.12");
+        String satir = Files.readAllLines(dosya()).stream()
+                .filter(l -> l.startsWith("deneme2;")).findFirst().orElseThrow();
+        Files.writeString(dosya(), "ışık" + satir.substring("deneme2".length()) + System.lineSeparator());
+        UserService yeni = yeniServis();
+        assertNotNull(yeni.login("IŞIK", "Sifre.12"));
+    }
+
     // ---- kayıt ----
 
     @Test

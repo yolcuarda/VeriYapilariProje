@@ -101,7 +101,7 @@ public class FileManager {
                     User user = new User(p[0], p[1], p[2], p[3], p[4]);
                     user.setRecoveryHash(p.length >= 6 ? p[5] : "");
                     user.setRememberHash(p.length == 7 ? p[6] : "");
-                    users.put(p[0], user);
+                    users.put(TextUtils.toLower(p[0]), user);
                 }
             }
         } catch (IOException e) {
@@ -137,7 +137,7 @@ public class FileManager {
         MyHashMap<Integer, Task> tasks = new MyHashMap<>();
 
         int rows = readRows(goalsFile, 8, p -> {
-            User owner = users.get(p[1]);
+            User owner = users.get(TextUtils.toLower(p[1]));
             if (owner != null) {
                 Goal goal = new Goal(TextUtils.parseInt(p[0]), unescape(p[2]), unescape(p[3]),
                         LocalDate.parse(p[4]), LocalDate.parse(p[5]), TextUtils.parseInt(p[6]), Priority.valueOf(p[7]));

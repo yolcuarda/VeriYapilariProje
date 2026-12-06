@@ -36,6 +36,7 @@ public class TextUtilsTest {
     @Test
     void toLower_turkceHarfleriCevirir() {
         assertEquals("çğiöşü ali1", TextUtils.toLower("ÇĞİÖŞÜ ALI1"));
+        assertEquals(TextUtils.toLower("IŞIK"), TextUtils.toLower("ışık"));
     }
 
     @Test
