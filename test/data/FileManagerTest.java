@@ -1,6 +1,8 @@
 package data;
 
 import datastructures.MyHashMap;
+import models.Goal;
+import models.Priority;
 import models.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -9,6 +11,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -131,5 +134,25 @@ public class FileManagerTest {
         User veli = fm.loadUsers().get("veli");
         assertNotNull(veli);
         assertEquals("", veli.getRememberHash());
+    }
+
+    @Test
+    void ucDosyadanBiriYazilamazsaHicbiriDegismez() throws IOException {
+        FileManager fm = new FileManager(klasor.resolve("users.csv"));
+        MyHashMap<String, User> users = new MyHashMap<>();
+        User ali = new User("ali", "x", "Ali", "ali@gmail.com", "BM");
+        users.put("ali", ali);
+        LocalDate bugun = LocalDate.now();
+        ali.getGoals().add(new Goal(1, "A", "", bugun, bugun.plusDays(5), 60, Priority.ORTA));
+        assertTrue(fm.saveGoals(users));
+        String once = Files.readString(klasor.resolve("goals.csv"));
+
+        Path engel = klasor.resolve("tasks.csv.tmp");
+        Files.createDirectories(engel);
+        Files.writeString(engel.resolve("dolu"), "x");
+        ali.getGoals().add(new Goal(2, "B", "", bugun, bugun.plusDays(5), 60, Priority.ORTA));
+        assertFalse(fm.saveGoals(users));
+        assertEquals(once, Files.readString(klasor.resolve("goals.csv")));
+        assertFalse(Files.exists(klasor.resolve("goals.csv.tmp")));
     }
 }

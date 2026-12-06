@@ -33,7 +33,17 @@ public class FileManager {
     private final Path rememberFile;
 
     public FileManager() {
-        this(Paths.get("src", "data", "users", "users.csv"));
+        this(projectRoot().resolve(Paths.get("src", "data", "users", "users.csv")));
+    }
+
+    private static Path projectRoot() {
+        Path start = Paths.get("").toAbsolutePath();
+        for (Path dir = start; dir != null; dir = dir.getParent()) {
+            if (Files.exists(dir.resolve("pom.xml"))) {
+                return dir;
+            }
+        }
+        return start;
     }
 
     public FileManager(Path usersFile) {
@@ -187,7 +197,7 @@ public class FileManager {
                 }
             }
         });
-        return write(goalsFile, goals) && write(tasksFile, tasks) && write(sessionsFile, sessions);
+        return writeAll(new Path[]{goalsFile, tasksFile, sessionsFile}, new StringBuilder[]{goals, tasks, sessions});
     }
 
     // Üç dosyanın okuma döngüsü aynı olduğu için sadece satırın nasıl çevrileceği dışarıdan verilir
@@ -236,19 +246,32 @@ public class FileManager {
 
     // Önce geçici dosyaya yazar, ardından taşır ki yarıda kesilmede dosya bozulmasın
     private static boolean write(Path file, StringBuilder content) {
-        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        return writeAll(new Path[]{file}, new StringBuilder[]{content});
+    }
+
+    private static boolean writeAll(Path[] files, StringBuilder[] contents) {
+        Path[] temps = new Path[files.length];
         try {
-            if (file.getParent() != null) {
-                Files.createDirectories(file.getParent());
+            for (int i = 0; i < files.length; i++) {
+                temps[i] = files[i].resolveSibling(files[i].getFileName() + ".tmp");
+                if (files[i].getParent() != null) {
+                    Files.createDirectories(files[i].getParent());
+                }
+                Files.writeString(temps[i], contents[i], StandardCharsets.UTF_8);
             }
-            Files.writeString(tmp, content, StandardCharsets.UTF_8);
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+            for (int i = 0; i < files.length; i++) {
+                Files.move(temps[i], files[i], StandardCopyOption.REPLACE_EXISTING);
+            }
             return true;
         } catch (IOException e) {
-            try {
-                Files.deleteIfExists(tmp);
-            } catch (IOException ignored) {
-                // Geçici dosya silinemese de asıl hata false olarak döner
+            for (Path temp : temps) {
+                if (temp != null) {
+                    try {
+                        Files.deleteIfExists(temp);
+                    } catch (IOException ignored) {
+                        return false;
+                    }
+                }
             }
             return false;
         }
