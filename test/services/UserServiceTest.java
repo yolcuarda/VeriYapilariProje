@@ -271,4 +271,42 @@ public class UserServiceTest {
         UserService s = ardaylaServis();
         assertEquals(UserService.Result.INVALID_RECOVERY, s.resetPassword("deneme", "-", "Yeni.123", "Yeni.123"));
     }
+
+    // ---- beni hatırla ----
+
+    @Test
+    void beniHatirlaSecilinceSonrakiAcilistaOturumAcilir() {
+        UserService s = ardaylaServis();
+        assertNotNull(s.login("arda", "Sifre.12", true));
+
+        UserService yeniden = yeniServis();
+        User restored = assertInstanceOf(User.class, yeniden.restoreRememberedUser());
+        assertEquals("arda", restored.getUsername());
+        assertSame(restored, yeniden.getCurrentUser());
+    }
+
+    @Test
+    void cikisVeyaIsaretsizGirisHatirlamayiTemizler() {
+        UserService s = ardaylaServis();
+        s.login("arda", "Sifre.12", true);
+        s.logout();
+        assertNull(yeniServis().restoreRememberedUser());
+
+        s.login("arda", "Sifre.12", true);
+        s.login("arda", "Sifre.12", false);
+        assertNull(yeniServis().restoreRememberedUser());
+    }
+
+    @Test
+    void sifreYenileninceHatirlananOturumTemizlenir() {
+        UserService s = ardaylaServis();
+        String kod = s.takeRecoveryCode();
+        s.login("arda", "Sifre.12", true);
+        s.logout();
+        s.login("arda", "Sifre.12", true);
+
+        assertEquals(UserService.Result.PASSWORD_RESET,
+                s.resetPassword("arda", kod, "Yeni.123", "Yeni.123"));
+        assertNull(yeniServis().restoreRememberedUser());
+    }
 }

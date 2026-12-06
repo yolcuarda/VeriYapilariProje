@@ -141,6 +141,10 @@ public class UserService {
             user.setPasswordHash(oldPassword);
             return Result.SAVE_FAILED;
         }
+        String remembered = fileManager.loadRememberedUser();
+        if (remembered != null && TextUtils.equalsIgnoreCase(remembered, user.getUsername())) {
+            fileManager.clearRememberedUser();
+        }
         return Result.PASSWORD_RESET;
     }
 
@@ -176,11 +180,36 @@ public class UserService {
 
     // Başarılıysa kullanıcıyı, değilse null döndürür
     public User login(String username, String password) {
+        return login(username, password, false);
+    }
+
+    // remember true ise kullanıcı adı diske kaydedilir; sonraki açılışta oturum otomatik açılır
+    public User login(String username, String password, boolean remember) {
         if (!Validator.isNotBlank(username) || password == null) {
             return null;
         }
         User user = users.get(TextUtils.toLower(TextUtils.trim(username)));
         if (user == null || !checkPassword(password, user.getPasswordHash())) {
+            return null;
+        }
+        currentUser = user;
+        if (remember) {
+            fileManager.saveRememberedUser(user.getUsername());
+        } else {
+            fileManager.clearRememberedUser();
+        }
+        return user;
+    }
+
+    // Önceki oturumda "Beni hatırla" seçilmişse kullanıcıyı otomatik giriş yaptırır
+    public User restoreRememberedUser() {
+        String username = fileManager.loadRememberedUser();
+        if (!Validator.isNotBlank(username)) {
+            return null;
+        }
+        User user = users.get(TextUtils.toLower(TextUtils.trim(username)));
+        if (user == null) {
+            fileManager.clearRememberedUser();
             return null;
         }
         currentUser = user;
@@ -225,10 +254,11 @@ public class UserService {
         return users;
     }
 
-    // Çıkış yapan kullanıcıyı döndürür
+    // Çıkış yapan kullanıcıyı döndürür ve hatırlanan oturumu temizler
     public User logout() {
         User old = currentUser;
         currentUser = null;
+        fileManager.clearRememberedUser();
         return old;
     }
 

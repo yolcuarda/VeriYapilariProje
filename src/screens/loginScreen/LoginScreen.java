@@ -3,6 +3,7 @@ package screens.loginScreen;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -18,6 +19,7 @@ public class LoginScreen {
     @FXML private  Parent root;
     @FXML private  TextField usernameField;
     @FXML private  PasswordField passwordField;
+    @FXML private  CheckBox rememberCheckBox;
     @FXML private  Label messageLabel;
 
     @FXML
@@ -39,7 +41,7 @@ public class LoginScreen {
 
         if (!Validator.isNotBlank(username) || !Validator.isNotBlank(password)){
             messageLabel.setText("Kullanıcı adı ve şifre boş olamaz.");
-        } else if (UserService.getInstance().login(username, password) == null) {
+        } else if (UserService.getInstance().login(username, password, rememberCheckBox.isSelected()) == null) {
 
             messageLabel.setText("Kullanıcı adı veya şifre hatalı.");
             passwordField.clear();

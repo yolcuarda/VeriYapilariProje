@@ -91,4 +91,18 @@ public class FileManagerTest {
         assertTrue(fm.saveUsers(new MyHashMap<>()));
         assertTrue(Files.exists(dosya));
     }
+
+    @Test
+    void hatirlananKullaniciKaydedilirOkunurVeSilinir() {
+        FileManager fm = new FileManager(klasor.resolve("users.csv"));
+        assertNull(fm.loadRememberedUser());
+        assertFalse(fm.saveRememberedUser(null));
+        assertFalse(fm.saveRememberedUser("   "));
+
+        assertTrue(fm.saveRememberedUser("arda"));
+        assertEquals("arda", fm.loadRememberedUser());
+
+        assertTrue(fm.clearRememberedUser());
+        assertNull(fm.loadRememberedUser());
+    }
 }
