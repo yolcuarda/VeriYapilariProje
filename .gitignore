@@ -39,3 +39,9 @@ bin/
 src/data/users/*.csv
 src/data/users/remember.txt
 src/data/users/*.tmp
+
+### Ortam değişkenleri ###
+# Gizli anahtarlar repoya girmesin; değersiz şablon .env.example'da
+.env
+.env.local
+.env.*.local
