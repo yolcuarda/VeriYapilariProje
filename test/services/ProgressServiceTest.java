@@ -218,13 +218,14 @@ public class ProgressServiceTest {
     }
 
     @Test
-    void gorevinPlanlananSuresindenFazlaKayitEklenemez() {
+    void planlananSureAsilabilirKalanSifirdaKalir() {
         Task t = ekle(a, "Okuma");
         assertEquals(ProgressService.Result.SUCCESS, progress.recordSession(t, 40, ""));
-        assertEquals(ProgressService.Result.TASK_LIMIT_EXCEEDED, progress.recordSession(t, 21, ""));
         assertEquals(20, progress.getRemainingMinutes(t));
-        assertEquals(ProgressService.Result.SUCCESS, progress.recordSession(t, 20, ""));
-        assertEquals(ProgressService.Result.TASK_LIMIT_EXCEEDED, progress.recordSession(t, 1, ""));
-        assertEquals(60, progress.getStudiedMinutes(t));
+        assertEquals(ProgressService.Result.SUCCESS, progress.recordSession(t, 50, ""));
+        assertEquals(0, progress.getRemainingMinutes(t));
+        assertEquals(90, progress.getStudiedMinutes(t));
+        tasks.setStatus(t, TaskStatus.TAMAMLANDI);
+        assertEquals(90, progress.getStudiedMinutes(t));
     }
 }

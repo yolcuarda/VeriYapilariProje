@@ -198,24 +198,18 @@ public class TaskServiceTest {
     }
 
     @Test
-    void kayitliSureninAltinaKisaltmaVeGeriAlmaReddedilir() {
+    void kayitliSureninAltinaKisaltilabilir() {
         goals.addGoal("C", "", bugun, bugun.plusDays(20), 600, Priority.ORTA);
         Goal c = goals.findByTitle("C");
         LocalDate yarin = bugun.plusDays(1);
         LocalTime on = LocalTime.of(10, 0);
-        tasks.addTask(c, "x", "", Priority.ORTA, yarin, on, LocalTime.of(11, 0));
+        tasks.addTask(c, "x", "", Priority.ORTA, yarin, on, LocalTime.of(16, 0));
         Task t = c.getTasks().get(0);
+        assertTrue(new ProgressService(goals).addSession(t, 360, ""));
         assertEquals(TaskService.Result.SUCCESS,
-                tasks.updateTask(t, c, "x", "", Priority.ORTA, yarin, on, LocalTime.of(16, 0)));
-        ProgressService progress = new ProgressService(goals);
-        assertTrue(progress.addSession(t, 360, ""));
-        assertEquals(TaskService.Result.DURATION_BELOW_STUDIED,
                 tasks.updateTask(t, c, "x", "", Priority.ORTA, yarin, on, LocalTime.of(11, 0)));
-        assertEquals(TaskService.Result.UNDO_BELOW_STUDIED, tasks.undo());
-        assertEquals(360, t.getEstimatedMinutes());
-        progress.removeLastSession(t);
         assertEquals(TaskService.Result.UNDONE, tasks.undo());
-        assertEquals(60, t.getEstimatedMinutes());
+        assertEquals(360, t.getEstimatedMinutes());
     }
 
     @Test

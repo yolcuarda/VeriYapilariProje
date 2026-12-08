@@ -24,7 +24,6 @@ public class ProgressService {
         NOT_FOUND("Görev bulunamadı."),
         INVALID_DURATION("Süre 1 ile " + MAX_DAILY_MINUTES + " dakika arasında olmalı."),
         DAILY_LIMIT_EXCEEDED("Bugünkü toplam çalışma süresi 24 saati (1440 dk) aşamaz."),
-        TASK_LIMIT_EXCEEDED("Görevin planlanan süresi aşılamaz."),
         INVALID_CHARACTER("Notta " + Validator.SEPARATOR + " veya satır sonu karakteri kullanılamaz."),
         SAVE_FAILED("Çalışma kaydı dosyaya yazılamadı.");
 
@@ -69,9 +68,6 @@ public class ProgressService {
         LocalDate today = LocalDate.now();
         if (getStudiedMinutesOn(today) + minutes > MAX_DAILY_MINUTES) {
             return Result.DAILY_LIMIT_EXCEEDED;
-        }
-        if (minutes > getRemainingMinutes(task)) {
-            return Result.TASK_LIMIT_EXCEEDED;
         }
         StudySession session = new StudySession(task, today, minutes, GoalService.text(note));
         task.getSessions().add(session);
