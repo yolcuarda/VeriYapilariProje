@@ -40,6 +40,7 @@ classDiagram
         +compareTo(Task other) int
         +isOverdue(now) boolean
         +getEstimatedMinutes() int
+        +getRecordedMinutes() int
     }
     class StudySession {
         -Task task

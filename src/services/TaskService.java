@@ -32,6 +32,9 @@ public class TaskService {
         OUT_OF_GOAL_RANGE("Görev tarihi hedefin tarih aralığında olmalı."),
         PAST_DATE("Görev tarihi bugünden önce olamaz."),
         PAST_TIME("Bugün için geçmiş bir saate görev eklenemez."),
+        DURATION_BELOW_STUDIED("Görevde kayıtlı süre bundan fazla. Önce son kaydı sil."),
+        UNDO_BELOW_STUDIED("Geri alınamadı: kayıtlı süre eski süreden fazla."),
+        UNDO_OUT_OF_RANGE("Geri alınamadı: görev hedef tarihlerinin dışında kalır."),
         SAVE_FAILED("Görev dosyaya yazılamadı.");
 
         private final String message;
@@ -50,12 +53,14 @@ public class TaskService {
     private static class Change {
         final Goal from;
         final Goal to;
+        final Task task;
         final Runnable apply;
         final Runnable revert;
 
-        Change(Goal from, Goal to, Runnable apply, Runnable revert) {
+        Change(Goal from, Goal to, Task task, Runnable apply, Runnable revert) {
             this.from = from;
             this.to = to;
+            this.task = task;
             this.apply = apply;
             this.revert = revert;
         }
@@ -132,9 +137,12 @@ public class TaskService {
         if (after.getStatus() == TaskStatus.GECIKTI && !after.isOverdue(LocalDateTime.now(clock))) {
             after.setStatus(TaskStatus.BEKLIYOR);
         }
+        if (shrinksBelowStudied(after.getEstimatedMinutes(), task.getEstimatedMinutes(), task)) {
+            return Result.DURATION_BELOW_STUDIED;
+        }
         int index = oldGoal.getTasks().indexOf(task);
 
-        return perform(new Change(oldGoal, newGoal, () -> {
+        return perform(new Change(oldGoal, newGoal, task, () -> {
             copy(after, task);
             if (oldGoal != newGoal) {
                 oldGoal.getTasks().remove(task);
@@ -164,7 +172,7 @@ public class TaskService {
         }
         TaskStatus old = task.getStatus();
         TaskStatus targetStatus = effective;
-        return perform(new Change(goal, goal, () -> task.setStatus(targetStatus), () -> task.setStatus(old)));
+        return perform(new Change(goal, goal, task, () -> task.setStatus(targetStatus), () -> task.setStatus(old)));
     }
 
     // Görevin sırası saklanır, geri alınınca listede eski yerine döner
@@ -174,7 +182,7 @@ public class TaskService {
             return Result.NOT_FOUND;
         }
         int index = goal.getTasks().indexOf(task);
-        Result result = perform(new Change(goal, goal,
+        Result result = perform(new Change(goal, goal, task,
                 () -> goal.getTasks().remove(task), () -> putBack(goal, index, task)));
         return result == Result.SUCCESS ? Result.DELETED : result;
     }
@@ -193,15 +201,38 @@ public class TaskService {
                 // Hedefi silinmiş bir görevin dönecek yeri yoktur, bir önceki işleme geçilir
                 continue;
             }
-            change.revert.run();
-            if (!goalService.save()) {
-                change.apply.run();
+            Result result = revert(change);
+            if (result != Result.UNDONE) {
                 stack.push(change);
-                return Result.SAVE_FAILED;
             }
-            return Result.UNDONE;
+            return result;
         }
         return Result.NOTHING_TO_UNDO;
+    }
+
+    private Result revert(Change change) {
+        Task task = change.task;
+        LocalDate dateBefore = task.getDueDate();
+        int minutesBefore = task.getEstimatedMinutes();
+        boolean replaced = change.from != change.to || !change.from.getTasks().contains(task);
+        change.revert.run();
+        Result result = Result.UNDONE;
+        if ((replaced || !task.getDueDate().equals(dateBefore))
+                && !Validator.isInRange(task.getDueDate(), change.from.getStartDate(), change.from.getEndDate())) {
+            result = Result.UNDO_OUT_OF_RANGE;
+        } else if (shrinksBelowStudied(task.getEstimatedMinutes(), minutesBefore, task)) {
+            result = Result.UNDO_BELOW_STUDIED;
+        } else if (!goalService.save()) {
+            result = Result.SAVE_FAILED;
+        }
+        if (result != Result.UNDONE) {
+            change.apply.run();
+        }
+        return result;
+    }
+
+    private static boolean shrinksBelowStudied(int newMinutes, int oldMinutes, Task task) {
+        return newMinutes < oldMinutes && newMinutes < task.getRecordedMinutes();
     }
 
     // Bitmemiş görevlerin en acili, yoksa null.

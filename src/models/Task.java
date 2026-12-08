@@ -69,6 +69,14 @@ public class Task implements Comparable<Task> {
 
     // Ayrı alan olarak tutulmaz; saatler değişince süre de kendiliğinden doğru kalır
     // 00:00 bitişi gece yarısını (24:00) temsil eder
+    public int getRecordedMinutes() {
+        int minutes = 0;
+        for (StudySession session : sessions) {
+            minutes += session.getMinutes();
+        }
+        return minutes;
+    }
+
     public int getEstimatedMinutes() {
         if (endTime.equals(LocalTime.MIDNIGHT) && !startTime.equals(LocalTime.MIDNIGHT)) {
             return 24 * 60 - (startTime.getHour() * 60 + startTime.getMinute());

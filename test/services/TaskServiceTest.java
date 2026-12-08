@@ -198,6 +198,49 @@ public class TaskServiceTest {
     }
 
     @Test
+    void kayitliSureninAltinaKisaltmaVeGeriAlmaReddedilir() {
+        goals.addGoal("C", "", bugun, bugun.plusDays(20), 600, Priority.ORTA);
+        Goal c = goals.findByTitle("C");
+        LocalDate yarin = bugun.plusDays(1);
+        LocalTime on = LocalTime.of(10, 0);
+        tasks.addTask(c, "x", "", Priority.ORTA, yarin, on, LocalTime.of(11, 0));
+        Task t = c.getTasks().get(0);
+        assertEquals(TaskService.Result.SUCCESS,
+                tasks.updateTask(t, c, "x", "", Priority.ORTA, yarin, on, LocalTime.of(16, 0)));
+        ProgressService progress = new ProgressService(goals);
+        assertTrue(progress.addSession(t, 360, ""));
+        assertEquals(TaskService.Result.DURATION_BELOW_STUDIED,
+                tasks.updateTask(t, c, "x", "", Priority.ORTA, yarin, on, LocalTime.of(11, 0)));
+        assertEquals(TaskService.Result.UNDO_BELOW_STUDIED, tasks.undo());
+        assertEquals(360, t.getEstimatedMinutes());
+        progress.removeLastSession(t);
+        assertEquals(TaskService.Result.UNDONE, tasks.undo());
+        assertEquals(60, t.getEstimatedMinutes());
+    }
+
+    @Test
+    void geriAlGoreviHedefTarihlerininDisinaCikaramaz() {
+        goals.addGoal("C", "", bugun, bugun.plusDays(20), 600, Priority.ORTA);
+        Goal c = goals.findByTitle("C");
+        LocalTime on = LocalTime.of(10, 0);
+        LocalTime onBir = LocalTime.of(11, 0);
+        tasks.addTask(c, "x", "", Priority.ORTA, bugun.plusDays(15), on, onBir);
+        Task t = c.getTasks().get(0);
+        tasks.updateTask(t, c, "x", "", Priority.ORTA, bugun.plusDays(2), on, onBir);
+        goals.updateGoal(c, "C", "", bugun, bugun.plusDays(5), 600, Priority.ORTA);
+        assertEquals(TaskService.Result.UNDO_OUT_OF_RANGE, tasks.undo());
+        assertEquals(bugun.plusDays(2), t.getDueDate());
+        goals.updateGoal(c, "C", "", bugun, bugun.plusDays(20), 600, Priority.ORTA);
+        assertEquals(TaskService.Result.UNDONE, tasks.undo());
+        assertEquals(bugun.plusDays(15), t.getDueDate());
+
+        tasks.deleteTask(t);
+        goals.updateGoal(c, "C", "", bugun, bugun.plusDays(5), 600, Priority.ORTA);
+        assertEquals(TaskService.Result.UNDO_OUT_OF_RANGE, tasks.undo());
+        assertTrue(c.getTasks().isEmpty());
+    }
+
+    @Test
     void ilerlemeVeCalismaSuresi() {
         ProgressService progress = new ProgressService(goals);
         assertEquals(0, progress.getOverallPercent());
