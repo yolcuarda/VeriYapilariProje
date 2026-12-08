@@ -18,7 +18,7 @@
             <HBox spacing="12">
                 <VBox spacing="4" HBox.hgrow="ALWAYS">
                     <Label text="Kullanıcı adı" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />
-                    <TextField fx:id="usernameField" promptText="Kullanıcı adın" style="-fx-font-size: 14px;" />
+                    <TextField fx:id="usernameField" promptText="3-16 karakter" style="-fx-font-size: 14px;" />
                 </VBox>
                 <VBox spacing="4" HBox.hgrow="ALWAYS">
                     <Label text="Ad Soyad" style="-fx-font-size: 12px; -fx-text-fill: -muted;" />

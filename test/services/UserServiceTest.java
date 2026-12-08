@@ -228,6 +228,19 @@ public class UserServiceTest {
     }
 
     @Test
+    void kullaniciAdiUcIleOnAltiKarakterArasiOlmali() {
+        UserService s = yeniServis();
+        for (String ad : new String[]{"ab", "  ab  ", "a".repeat(17)}) {
+            assertEquals(UserService.Result.INVALID_USERNAME,
+                    s.register(ad, "Arda", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12"), ad);
+        }
+        for (String ad : new String[]{"abc", "a".repeat(16)}) {
+            assertEquals(UserService.Result.SUCCESS,
+                    s.register(ad, "Arda", "arda@gmail.com", "BM", "Sifre.12", "Sifre.12"), ad);
+        }
+    }
+
+    @Test
     void kullaniciAdindaSayiVeOzelKarakterSerbest() {
         UserService s = yeniServis();
         assertEquals(UserService.Result.SUCCESS,
