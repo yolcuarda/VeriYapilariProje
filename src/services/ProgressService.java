@@ -104,11 +104,7 @@ public class ProgressService {
     }
 
     public int getRemainingMinutes(Task task) {
-        int remaining = task.getEstimatedMinutes();
-        for (StudySession session : task.getSessions()) {
-            remaining -= session.getMinutes();
-        }
-        return Math.max(remaining, 0);
+        return Math.max(task.getEstimatedMinutes() - task.getRecordedMinutes(), 0);
     }
 
     public int getStudiedMinutesOn(LocalDate date) {
@@ -161,10 +157,7 @@ public class ProgressService {
     }
 
     public int getStudiedMinutes(Task task) {
-        int minutes = 0;
-        for (StudySession session : task.getSessions()) {
-            minutes += session.getMinutes();
-        }
+        int minutes = task.getRecordedMinutes();
         if (task.getStatus() == TaskStatus.TAMAMLANDI) {
             return Math.max(minutes, task.getEstimatedMinutes());
         }
