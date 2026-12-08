@@ -113,14 +113,18 @@ public class StudySessionDialog extends ThemedDialog {
         } catch (NumberFormatException e) {
             minutes = 0;
         }
+        Task task = taskBox.getValue();
         ProgressService progress = ProgressService.getInstance();
-        ProgressService.Result result = progress.recordSession(taskBox.getValue(), minutes, noteField.getText());
+        int remaining = progress.getRemainingMinutes(task);
+        if (minutes > remaining && minutes <= ProgressService.MAX_DAILY_MINUTES
+                && !ThemedDialog.confirm("Süre aşılıyor", "Bu görevin planlanan süresi "
+                        + Ui.duration(task.getEstimatedMinutes()) + ", kalan " + Ui.duration(remaining)
+                        + ". Planlanandan fazla çalışmış olarak kaydedilsin mi?", "Kaydet", Theme.AMBER)) {
+            return false;
+        }
+        ProgressService.Result result = progress.recordSession(task, minutes, noteField.getText());
         if (result != ProgressService.Result.SUCCESS) {
-            String message = result.getMessage();
-            if (result == ProgressService.Result.TASK_LIMIT_EXCEEDED) {
-                message += " Kalan: " + Ui.duration(progress.getRemainingMinutes(taskBox.getValue())) + ".";
-            }
-            errorLabel.setText(message);
+            errorLabel.setText(result.getMessage());
             return false;
         }
         return true;

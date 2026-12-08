@@ -32,8 +32,6 @@ public class TaskService {
         OUT_OF_GOAL_RANGE("Görev tarihi hedefin tarih aralığında olmalı."),
         PAST_DATE("Görev tarihi bugünden önce olamaz."),
         PAST_TIME("Bugün için geçmiş bir saate görev eklenemez."),
-        DURATION_BELOW_STUDIED("Görevde kayıtlı süre bundan fazla. Önce son kaydı sil."),
-        UNDO_BELOW_STUDIED("Geri alınamadı: kayıtlı süre eski süreden fazla."),
         UNDO_OUT_OF_RANGE("Geri alınamadı: görev hedef tarihlerinin dışında kalır."),
         SAVE_FAILED("Görev dosyaya yazılamadı.");
 
@@ -137,9 +135,6 @@ public class TaskService {
         if (after.getStatus() == TaskStatus.GECIKTI && !after.isOverdue(LocalDateTime.now(clock))) {
             after.setStatus(TaskStatus.BEKLIYOR);
         }
-        if (shrinksBelowStudied(after.getEstimatedMinutes(), task.getEstimatedMinutes(), task)) {
-            return Result.DURATION_BELOW_STUDIED;
-        }
         int index = oldGoal.getTasks().indexOf(task);
 
         return perform(new Change(oldGoal, newGoal, task, () -> {
@@ -213,15 +208,12 @@ public class TaskService {
     private Result revert(Change change) {
         Task task = change.task;
         LocalDate dateBefore = task.getDueDate();
-        int minutesBefore = task.getEstimatedMinutes();
         boolean replaced = change.from != change.to || !change.from.getTasks().contains(task);
         change.revert.run();
         Result result = Result.UNDONE;
         if ((replaced || !task.getDueDate().equals(dateBefore))
                 && !Validator.isInRange(task.getDueDate(), change.from.getStartDate(), change.from.getEndDate())) {
             result = Result.UNDO_OUT_OF_RANGE;
-        } else if (shrinksBelowStudied(task.getEstimatedMinutes(), minutesBefore, task)) {
-            result = Result.UNDO_BELOW_STUDIED;
         } else if (!goalService.save()) {
             result = Result.SAVE_FAILED;
         }
@@ -229,10 +221,6 @@ public class TaskService {
             change.apply.run();
         }
         return result;
-    }
-
-    private static boolean shrinksBelowStudied(int newMinutes, int oldMinutes, Task task) {
-        return newMinutes < oldMinutes && newMinutes < task.getRecordedMinutes();
     }
 
     // Bitmemiş görevlerin en acili, yoksa null.
