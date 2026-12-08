@@ -24,6 +24,8 @@ public class UserService {
         EMPTY_PROFILE_FIELDS("Ad soyad, e-posta ve büyük hedef boş olamaz."),
         INVALID_EMAIL("Geçerli bir e-posta gir (gmail, hotmail, outlook, yahoo, icloud, yandex veya .edu.tr)."),
         INVALID_CHARACTER("Alanlarda " + Validator.SEPARATOR + " karakteri kullanılamaz."),
+        INVALID_USERNAME("Kullanıcı adı " + Validator.MIN_USERNAME_LENGTH + "-"
+                + Validator.MAX_USERNAME_LENGTH + " karakter olmalı."),
         INVALID_NAME("Ad soyad yalnızca harflerden oluşmalı, sayı içeremez."),
         INVALID_PASSWORD("Şifre en az " + Validator.MIN_PASSWORD_LENGTH
                 + " karakter olmalı; büyük harf, küçük harf ve özel karakter içermeli."),
@@ -90,6 +92,9 @@ public class UserService {
                 || Validator.containsControlChar(username) || Validator.containsControlChar(fullName)
                 || Validator.containsControlChar(email) || Validator.containsControlChar(bigGoal)) {
             return Result.INVALID_CHARACTER;
+        }
+        if (!Validator.isValidUsername(username)) {
+            return Result.INVALID_USERNAME;
         }
         if (!Validator.isValidName(TextUtils.trim(fullName))) {
             return Result.INVALID_NAME;

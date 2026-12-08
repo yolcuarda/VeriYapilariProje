@@ -9,6 +9,8 @@ public class Validator {
 
     public static final int MIN_PASSWORD_LENGTH = 6;
     public static final char SEPARATOR = ';';
+    public static final int MIN_USERNAME_LENGTH = 3;
+    public static final int MAX_USERNAME_LENGTH = 16;
     // Biçimi doğru ama uydurma adresler (asdf@qwe.xy) kayda girmesin diye sağlayıcı listesi tutulur
     public static final String[] ALLOWED_EMAIL_DOMAINS = {
             "gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "yandex.com"
@@ -17,6 +19,12 @@ public class Validator {
     public static final String EDU_EMAIL_SUFFIX = ".edu.tr";
 
     private Validator() {
+    }
+
+    public static boolean isValidUsername(String username) {
+        if (username == null) return false;
+        int length = TextUtils.trim(username).length();
+        return length >= MIN_USERNAME_LENGTH && length <= MAX_USERNAME_LENGTH;
     }
 
     // Sadece boşluk yazılmış alan da boş sayılır
