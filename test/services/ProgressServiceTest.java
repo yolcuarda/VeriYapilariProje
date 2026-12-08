@@ -198,8 +198,33 @@ public class ProgressServiceTest {
         assertEquals(ProgressService.Result.NOT_FOUND, progress.recordSession(null, 30, ""));
         assertEquals(ProgressService.Result.INVALID_DURATION, progress.recordSession(t, 0, ""));
         assertEquals(ProgressService.Result.INVALID_CHARACTER, progress.recordSession(t, 30, "a;b"));
-        assertEquals(ProgressService.Result.SUCCESS, progress.recordSession(t, 1400, "uzun çalışma"));
+        calis(ekle(b, "Uzun"), 0, 1400);
         assertEquals(ProgressService.Result.DAILY_LIMIT_EXCEEDED, progress.recordSession(t, 41, "fazla"));
-        assertEquals(1400, progress.getStudiedMinutesOn(bugun));
+        assertEquals(ProgressService.Result.SUCCESS, progress.recordSession(t, 40, "son"));
+        assertEquals(1440, progress.getStudiedMinutesOn(bugun));
+    }
+
+    @Test
+    void sonKayitSilininceOncekiKayitKalirVeSureGeriGelir() {
+        Task t = ekle(a, "Okuma");
+        assertEquals(ProgressService.Result.NO_SESSION, progress.removeLastSession(t));
+        progress.addSession(t, 10, "ilk");
+        progress.addSession(t, 50, "son");
+        assertEquals(ProgressService.Result.SESSION_DELETED, progress.removeLastSession(t));
+        assertEquals(1, t.getSessions().size());
+        assertEquals("ilk", t.getSessions().get(0).getNote());
+        assertEquals(50, progress.getRemainingMinutes(t));
+        assertEquals(ProgressService.Result.NOT_FOUND, progress.removeLastSession(null));
+    }
+
+    @Test
+    void gorevinPlanlananSuresindenFazlaKayitEklenemez() {
+        Task t = ekle(a, "Okuma");
+        assertEquals(ProgressService.Result.SUCCESS, progress.recordSession(t, 40, ""));
+        assertEquals(ProgressService.Result.TASK_LIMIT_EXCEEDED, progress.recordSession(t, 21, ""));
+        assertEquals(20, progress.getRemainingMinutes(t));
+        assertEquals(ProgressService.Result.SUCCESS, progress.recordSession(t, 20, ""));
+        assertEquals(ProgressService.Result.TASK_LIMIT_EXCEEDED, progress.recordSession(t, 1, ""));
+        assertEquals(60, progress.getStudiedMinutes(t));
     }
 }

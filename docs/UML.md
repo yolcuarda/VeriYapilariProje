@@ -115,6 +115,8 @@ classDiagram
     }
     class ProgressService {
         +recordSession(task, minutes, note) Result
+        +getRemainingMinutes(task) int
+        +removeLastSession(task) Result
         +getCompletionPercent(goal) int
         +getStudiedMinutes(goal) int
         +getStudiedMinutes(task) int

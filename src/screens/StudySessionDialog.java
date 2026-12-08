@@ -9,9 +9,11 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
 import models.Goal;
+import models.StudySession;
 import models.Task;
 import services.GoalService;
 import services.ProgressService;
+import utils.DateUtils;
 
 // "Bugün şu göreve 45 dakika çalıştım" penceresi.
 // Üç alanlık kısa bir form olduğu için ayrı ekran yerine pencere tercih edildi.
@@ -22,6 +24,7 @@ public class StudySessionDialog extends ThemedDialog {
     private final TextField minutesField = styled(new TextField());
     private final TextField noteField = styled(new TextField());
     private final Label errorLabel = Ui.label("", 12, true, Theme.RED);
+    private final Label successLabel = Ui.label("", 12, true, Theme.GREEN);
 
     public StudySessionDialog() {
         super("Çalışma Kaydet", "Çalışma süresi ekle.", "Bugünkü emeğini kaydet, ilerlemeni gör.");
@@ -56,8 +59,13 @@ public class StudySessionDialog extends ThemedDialog {
         noteField.setPromptText("Örn. 3. bölüm tekrarı");
         errorLabel.setWrapText(true);
         getCard().getChildren().addAll(group("Görev", taskBox), group("Süre (dakika)", minutesField),
-                group("Not (isteğe bağlı)", noteField), errorLabel);
+                group("Not (isteğe bağlı)", noteField), errorLabel, successLabel);
 
+        Button delete = addButton("Son kaydı sil", ButtonBar.ButtonData.LEFT, Theme.RED);
+        delete.addEventFilter(ActionEvent.ACTION, e -> {
+            deleteLast();
+            e.consume();
+        });
         Button save = addButton("Kaydet", ButtonBar.ButtonData.OK_DONE, Theme.PRIMARY);
         save.setDefaultButton(true);
         addButton("İptal", ButtonBar.ButtonData.CANCEL_CLOSE, Theme.INNER);
@@ -69,7 +77,32 @@ public class StudySessionDialog extends ThemedDialog {
         });
     }
 
+    private void deleteLast() {
+        errorLabel.setText("");
+        successLabel.setText("");
+        Task task = taskBox.getValue();
+        if (task == null) {
+            errorLabel.setText("Önce bir görev eklemelisin.");
+            return;
+        }
+        if (!task.getSessions().isEmpty()) {
+            StudySession last = task.getSessions().get(task.getSessions().size() - 1);
+            String question = DateUtils.format(last.getDate()) + " tarihli " + Ui.duration(last.getMinutes())
+                    + " kaydı silinsin mi?";
+            if (!ThemedDialog.confirm("Kaydı Sil", question, "Sil", Theme.RED)) {
+                return;
+            }
+        }
+        ProgressService.Result result = ProgressService.getInstance().removeLastSession(task);
+        if (result == ProgressService.Result.SESSION_DELETED) {
+            successLabel.setText(result.getMessage());
+        } else {
+            errorLabel.setText(result.getMessage());
+        }
+    }
+
     private boolean save() {
+        successLabel.setText("");
         if (taskBox.getValue() == null) {
             errorLabel.setText("Önce bir görev eklemelisin.");
             return false;
@@ -80,10 +113,14 @@ public class StudySessionDialog extends ThemedDialog {
         } catch (NumberFormatException e) {
             minutes = 0;
         }
-        ProgressService.Result result = ProgressService.getInstance()
-                .recordSession(taskBox.getValue(), minutes, noteField.getText());
+        ProgressService progress = ProgressService.getInstance();
+        ProgressService.Result result = progress.recordSession(taskBox.getValue(), minutes, noteField.getText());
         if (result != ProgressService.Result.SUCCESS) {
-            errorLabel.setText(result.getMessage());
+            String message = result.getMessage();
+            if (result == ProgressService.Result.TASK_LIMIT_EXCEEDED) {
+                message += " Kalan: " + Ui.duration(progress.getRemainingMinutes(taskBox.getValue())) + ".";
+            }
+            errorLabel.setText(message);
             return false;
         }
         return true;

@@ -19,9 +19,12 @@ public class ProgressService {
 
     public enum Result {
         SUCCESS("Çalışma süresi kaydedildi."),
+        SESSION_DELETED("Son çalışma kaydı silindi."),
+        NO_SESSION("Bu görevde silinecek kayıt yok."),
         NOT_FOUND("Görev bulunamadı."),
         INVALID_DURATION("Süre 1 ile " + MAX_DAILY_MINUTES + " dakika arasında olmalı."),
         DAILY_LIMIT_EXCEEDED("Bugünkü toplam çalışma süresi 24 saati (1440 dk) aşamaz."),
+        TASK_LIMIT_EXCEEDED("Görevin planlanan süresi aşılamaz."),
         INVALID_CHARACTER("Notta " + Validator.SEPARATOR + " veya satır sonu karakteri kullanılamaz."),
         SAVE_FAILED("Çalışma kaydı dosyaya yazılamadı.");
 
@@ -67,6 +70,9 @@ public class ProgressService {
         if (getStudiedMinutesOn(today) + minutes > MAX_DAILY_MINUTES) {
             return Result.DAILY_LIMIT_EXCEEDED;
         }
+        if (minutes > getRemainingMinutes(task)) {
+            return Result.TASK_LIMIT_EXCEEDED;
+        }
         StudySession session = new StudySession(task, today, minutes, GoalService.text(note));
         task.getSessions().add(session);
         if (!goalService.save()) {
@@ -79,6 +85,30 @@ public class ProgressService {
     // Çalışma süresini bugünün tarihiyle kaydeder, başarılıysa true döndürür
     public boolean addSession(Task task, int minutes, String note) {
         return recordSession(task, minutes, note) == Result.SUCCESS;
+    }
+
+    public Result removeLastSession(Task task) {
+        if (task == null || !isMine(task)) {
+            return Result.NOT_FOUND;
+        }
+        if (task.getSessions().isEmpty()) {
+            return Result.NO_SESSION;
+        }
+        StudySession last = task.getSessions().get(task.getSessions().size() - 1);
+        task.getSessions().remove(last);
+        if (!goalService.save()) {
+            task.getSessions().add(last);
+            return Result.SAVE_FAILED;
+        }
+        return Result.SESSION_DELETED;
+    }
+
+    public int getRemainingMinutes(Task task) {
+        int remaining = task.getEstimatedMinutes();
+        for (StudySession session : task.getSessions()) {
+            remaining -= session.getMinutes();
+        }
+        return Math.max(remaining, 0);
     }
 
     public int getStudiedMinutesOn(LocalDate date) {
