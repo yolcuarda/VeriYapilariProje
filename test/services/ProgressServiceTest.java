@@ -61,6 +61,23 @@ public class ProgressServiceTest {
     }
 
     @Test
+    void kayitVeSeriServisinSaatiniKullanir() {
+        LocalDate gun = LocalDate.of(2030, 3, 10);
+        Clock saat = Clock.fixed(gun.atTime(8, 0).atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
+        GoalService g = new GoalService(users, new FileManager(klasor.resolve("diger.csv")), saat);
+        assertEquals(GoalService.Result.SUCCESS, g.addGoal("C", "", gun, gun.plusDays(5), 600, Priority.ORTA));
+        Goal c = g.findByTitle("C");
+        assertEquals(TaskService.Result.SUCCESS, new TaskService(g, saat).addTask(c, "x", "", Priority.ORTA, gun,
+                LocalTime.of(10, 0), LocalTime.of(11, 0)));
+        Task t = c.getTasks().get(0);
+        ProgressService p = new ProgressService(g);
+        assertEquals(ProgressService.Result.SUCCESS, p.recordSession(t, 30, ""));
+        assertEquals(gun, t.getSessions().get(0).getDate());
+        assertEquals(30, p.getStudiedMinutesOn(gun));
+        assertEquals(1, p.getStreakDays());
+    }
+
+    @Test
     void seriArdisikGunleriSayar() {
         Task t = ekle(a, "Okuma");
         calis(t, 0, 30);
