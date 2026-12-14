@@ -37,6 +37,20 @@ public class UserServiceTest {
     }
 
     @Test
+    void kullaniciAdiYazildigiGibiGorunurAmaBuyukKucukHarfFarkEtmez() {
+        UserService s = yeniServis();
+        assertEquals(UserService.Result.SUCCESS,
+                s.register("  Işıl ", "Işıl Kaya", "isil@gmail.com", "BM", "Sifre.12", "Sifre.12"));
+        assertEquals("Işıl", s.login("ışıl", "Sifre.12", true).getUsername());
+        assertEquals(UserService.Result.USERNAME_TAKEN,
+                s.register("IŞIL", "Başka", "baska@gmail.com", "BM", "Sifre.12", "Sifre.12"));
+        UserService yeniden = yeniServis();
+        assertEquals("Işıl", yeniden.restoreRememberedUser().getUsername());
+        yeniden.logout();
+        assertEquals("Işıl", yeniden.login("IŞIL", "Sifre.12").getUsername());
+    }
+
+    @Test
     void eskiKayittaNoktasizIIcerenAdYenidenAcilincaBulunur() throws Exception {
         UserService ilk = yeniServis();
         ilk.register("deneme2", "Eski Kayit", "eski@gmail.com", "BM", "Sifre.12", "Sifre.12");
