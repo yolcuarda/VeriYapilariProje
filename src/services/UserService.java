@@ -113,7 +113,7 @@ public class UserService {
             return Result.USERNAME_TAKEN;
         }
 
-        User user = new User(key, hashPassword(password), TextUtils.trim(fullName),
+        User user = new User(TextUtils.trim(username), hashPassword(password), TextUtils.trim(fullName),
                 TextUtils.trim(email), TextUtils.trim(bigGoal));
         String code = generateCode();
         user.setRecoveryHash(hashPassword(normalizeCode(code)));
