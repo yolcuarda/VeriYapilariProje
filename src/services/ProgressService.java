@@ -65,7 +65,7 @@ public class ProgressService {
         if (Validator.containsSeparator(note) || Validator.containsControlChar(note)) {
             return Result.INVALID_CHARACTER;
         }
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(goalService.clock());
         if (getStudiedMinutesOn(today) + minutes > MAX_DAILY_MINUTES) {
             return Result.DAILY_LIMIT_EXCEEDED;
         }
@@ -215,7 +215,7 @@ public class ProgressService {
                 }
             }
         }
-        LocalDate day = LocalDate.now();
+        LocalDate day = LocalDate.now(goalService.clock());
         if (!studied.containsKey(day)) {
             day = day.minusDays(1);
         }
